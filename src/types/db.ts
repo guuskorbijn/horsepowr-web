@@ -90,6 +90,17 @@ export type HorseRow = {
   weight_kg: number | null;
   chip_number: string | null;
   created_at: string;
+  // Equicty master data (20261209000005) — optional: absent on an older target.
+  registered_name?: string | null;
+  fei_id?: string | null;
+  colour?: string | null;
+  studbook?: string | null;
+  studbook_number?: string | null;
+  ueln?: string | null;
+  sire?: string | null;
+  dam?: string | null;
+  dam_sire?: string | null;
+  source?: 'app' | 'equicty';
 }
 
 export type SessionRow = {
@@ -350,6 +361,51 @@ export type ChecklistItemRow = {
   updated_at: string;
 };
 
+/** `people` (20261209000001): stable people without an app account. */
+export type PersonRow = {
+  id: string;
+  org_id: string;
+  display_name: string;
+  initials: string | null;
+  role_hint: 'rider' | 'groom' | 'instructor' | 'other';
+  profile_id: string | null;
+  active: boolean;
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;
+};
+
+/** `activity_types` (20261209000002): the org's own activity labels. */
+export type ActivityTypeRow = {
+  id: string;
+  org_id: string;
+  kind: 'training' | 'health' | 'competition' | 'other';
+  name: string;
+  colour: string | null;
+  sort: number;
+  archived: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+/** `horse_documents` (20261210000003): files in the private bucket. */
+export type HorseDocumentRow = {
+  id: string;
+  org_id: string;
+  horse_id: string;
+  title: string;
+  file_name: string;
+  storage_path: string;
+  mime_type: string;
+  size_bytes: number;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;
+  source: 'app' | 'equicty';
+  external_hash: string | null;
+};
+
 export interface Database {
   public: {
     Tables: {
@@ -438,6 +494,12 @@ export interface Database {
       event_checklist_items: TableDef<
         ChecklistItemRow,
         InsertOf<ChecklistItemRow, 'id' | 'done' | 'position' | 'updated_by' | 'created_at' | 'updated_at'>
+      >;
+      people: TableDef<PersonRow, InsertOf<PersonRow, 'id' | 'initials' | 'role_hint' | 'profile_id' | 'active' | 'created_at' | 'updated_at' | 'deleted_at'>>;
+      activity_types: TableDef<ActivityTypeRow, InsertOf<ActivityTypeRow, 'id' | 'colour' | 'sort' | 'archived' | 'created_at' | 'updated_at'>>;
+      horse_documents: TableDef<
+        HorseDocumentRow,
+        InsertOf<HorseDocumentRow, 'id' | 'created_at' | 'updated_at' | 'deleted_at' | 'source' | 'external_hash'>
       >;
       session_gait_segments: TableDef<
         SessionGaitSegmentsRow,

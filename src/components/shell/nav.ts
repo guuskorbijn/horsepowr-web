@@ -10,6 +10,7 @@ import {
   Settings,
   Contact,
   Trophy,
+  Rows3,
 } from 'lucide-react';
 import { HorseIcon } from '@/components/icons/HorseIcon';
 
@@ -27,6 +28,7 @@ export interface NavItem {
 export const NAV_ITEMS: readonly NavItem[] = [
   { href: '/', labelKey: 'nav.commandCenter', icon: LayoutDashboard },
   { href: '/agenda', labelKey: 'nav.agenda', icon: CalendarDays },
+  { href: '/planning', labelKey: 'nav.planning', icon: Rows3 },
   { href: '/competitions', labelKey: 'nav.competitions', icon: Trophy },
   { href: '/stable', labelKey: 'nav.stable', icon: LayoutGrid },
   { href: '/sessions', labelKey: 'nav.sessions', icon: Activity },
