@@ -1,4 +1,7 @@
-import type { CalendarEventStatus, CalendarEventType } from '@/types/calendar';
+import type { CalendarEventStatus, CalendarEventType, NotDoneReason } from '@/types/calendar';
+import type { UserRole } from '@/types/user';
+import type { HealthRecordKind, MedicationRoute, SoundnessLeg, SoundnessStatus } from '@/types/health';
+import { CONTACT_ROLES, type ContactRole } from '@/types/health';
 /**
  * Database types — hand-authored mirror of the HorsePowr Supabase schema.
  *
@@ -12,7 +15,8 @@ import type { CalendarEventStatus, CalendarEventType } from '@/types/calendar';
  * "make a feature work". If a column is missing, it's missing in the DB too.
  */
 
-export type UserRole = 'trainer' | 'owner' | 'vet';
+/** Mirrored from the app (`@/types/user`): trainer | staff | owner | vet. */
+export type { UserRole };
 
 /** Constrained vocabulary for horses.sex (20260715000000_horse_richer_data.sql). */
 export type HorseSex = 'mare' | 'gelding' | 'stallion';
@@ -53,6 +57,8 @@ export type LocationRow = {
   org_id: string;
   name: string;
   country: string | null;
+  /** IANA zone (20261211000000); absent on a target without the migration. */
+  timezone?: string | null;
   created_at: string;
 }
 
@@ -195,6 +201,13 @@ export type CalendarEventRow = {
   updated_at: string;
   updated_by?: string | null;
   deleted_at: string | null;
+  // Equicty parity (20261209000001..06): absent on a target without them.
+  assignee_person_id?: string | null;
+  activity_type_id?: string | null;
+  not_done_reason?: NotDoneReason | null;
+  not_done_note?: string | null;
+  source?: 'app' | 'equicty';
+  external_hash?: string | null;
 }
 
 /** `calendar_event_overrides` as PostgREST returns it. */
@@ -212,7 +225,11 @@ export type CalendarEventOverrideRow = {
   targets: unknown;
   created_at: string;
   updated_at: string;
+  updated_by?: string | null;
   deleted_at: string | null;
+  assignee_person_id?: string | null;
+  not_done_reason?: NotDoneReason | null;
+  not_done_note?: string | null;
 }
 
 type InsertOf<T, Optional extends keyof T> = Omit<T, Optional> & Partial<Pick<T, Optional>>;
@@ -226,8 +243,8 @@ interface TableDef<Row, Insert> {
   Relationships: [];
 }
 
-export const CONTACT_ROLES = ['owner', 'vet', 'farrier', 'physio', 'rider', 'other'] as const;
-export type ContactRole = (typeof CONTACT_ROLES)[number];
+/** Mirrored from the app (`@/types/health`), incl. 'osteopath' (20261209000008). */
+export { CONTACT_ROLES, type ContactRole };
 
 /** `contacts` (20261126000003). Soft-deleted. */
 export type ContactRow = {
@@ -251,10 +268,10 @@ export type HorseContactRow = {
   created_at: string;
 };
 
-export const HEALTH_RECORD_KINDS = [
-  'note', 'vaccination', 'deworming', 'injury', 'treatment', 'dental', 'other',
-] as const;
-export type HealthRecordKind = (typeof HEALTH_RECORD_KINDS)[number];
+/** Kinds a user may pick when ADDING a record by hand (the original set). */
+export { HEALTH_RECORD_KINDS } from '@/types/health';
+/** Every kind a row may carry, incl. Equicty care kinds and soundness_check. */
+export type { HealthRecordKind };
 
 /**
  * `horse_health_records` (20261126000003). What the stable wants to
@@ -275,6 +292,18 @@ export type HealthRecordRow = {
   created_at: string;
   updated_at: string;
   deleted_at: string | null;
+  // 20261209000004/6 + 20261210000004 — optional: absent on an older target.
+  medication_product?: string | null;
+  dose?: string | null;
+  route?: MedicationRoute | null;
+  performed_by_person_id?: string | null;
+  performed_by_contact_id?: string | null;
+  done?: boolean;
+  source?: 'app' | 'equicty';
+  external_hash?: string | null;
+  soundness_status?: SoundnessStatus | null;
+  soundness_leg?: SoundnessLeg | null;
+  external_url?: string | null;
 };
 
 export type PolarInboxRow = {

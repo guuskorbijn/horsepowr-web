@@ -31,6 +31,8 @@ function normalise(text) {
     .replaceAll('@/services/time/civilDate', '@/utils/civilDate')
     .replaceAll('@/services/time/timezone', '@/utils/timezone')
     .replaceAll('@/services/hrZone', '@/utils/hrZone')
+    .replaceAll('@/services/calendar/plannedSnapshot', '@/schemas/plannedSnapshot')
+    .replaceAll('@/services/calendar/createEventInput', '@/services/calendar/calendarService')
     .replaceAll("import { log } from '@/lib/log';", "import { getLogger } from '@/services/logger';")
     .replaceAll('log.', 'getLogger().')
     .trim();

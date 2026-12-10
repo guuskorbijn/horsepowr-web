@@ -30,6 +30,8 @@ function toWeb(text) {
     .replaceAll('@/utils/civilDate', '@/services/time/civilDate')
     .replaceAll('@/utils/timezone', '@/services/time/timezone')
     .replaceAll('@/utils/hrZone', '@/services/hrZone')
+    .replaceAll('@/schemas/plannedSnapshot', '@/services/calendar/plannedSnapshot')
+    .replaceAll('@/services/calendar/calendarService', '@/services/calendar/createEventInput')
     .replaceAll("import { getLogger } from '@/services/logger';", "import { log } from '@/lib/log';")
     .replaceAll('getLogger().', 'log.');
 }
