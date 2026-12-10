@@ -35,7 +35,8 @@ async function load(): Promise<LoadResult> {
       status: 'ok',
       orgId: ctx.org.id,
       userId: ctx.userId,
-      canEdit: ctx.capabilities.canEdit,
+      // Contacts are stable admin (RLS: trainer writes), not daily work.
+      canEdit: ctx.capabilities.canManage,
       contacts,
       links,
       horses: horses.map((h) => ({ id: h.id, name: h.name })),

@@ -753,6 +753,12 @@ export const en = {
     other: 'Other',
   },
   roles: {
+    staff: "Staff",
+    ownerNoHorsesTitle: "No horses linked yet",
+    ownerNoHorsesDescription: "The stable links your horses to your account. Ask your trainer if a horse is missing.",
+    ownerNote: "Your horses at this stable. Read-only.",
+    notAvailableTitle: "Not available",
+    notAvailableDescription: "This part is used by the stable team. You can view your horses' data elsewhere in HorsePowr.",
     trainer: 'Trainer',
     owner: 'Owner',
     vet: 'Vet',

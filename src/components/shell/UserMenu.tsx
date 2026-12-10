@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ChevronDown, LogOut, User as UserIcon } from 'lucide-react';
 import { getBrowserSupabase } from '@/lib/supabase/browser';
-import { ROLE_LABELS } from '@/lib/roles';
+import { ROLE_LABEL_KEYS } from '@/lib/roles';
+import { useTranslation } from '@/i18n/LocaleProvider';
 import type { UserRole } from '@/types/db';
 import { cn } from '@/lib/cn';
 
@@ -16,6 +17,7 @@ export interface SessionUser {
 }
 
 export function UserMenu({ user }: { user: SessionUser }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -54,7 +56,7 @@ export function UserMenu({ user }: { user: SessionUser }) {
         </span>
         <span className="hidden leading-tight sm:block">
           <span className="block text-[13px] font-medium text-text-primary">{user.name}</span>
-          <span className="block text-[11px] text-text-secondary">{ROLE_LABELS[user.role]}</span>
+          <span className="block text-[11px] text-text-secondary">{t(ROLE_LABEL_KEYS[user.role])}</span>
         </span>
         <ChevronDown size={16} className="text-text-tertiary" />
       </button>

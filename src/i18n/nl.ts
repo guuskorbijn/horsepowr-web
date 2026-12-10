@@ -748,6 +748,12 @@ export const nl = {
     other: 'Overig',
   },
   roles: {
+    staff: "Medewerker",
+    ownerNoHorsesTitle: "Nog geen paarden gekoppeld",
+    ownerNoHorsesDescription: "De stal koppelt je paarden aan je account. Vraag je trainer als er een paard ontbreekt.",
+    ownerNote: "Jouw paarden op deze stal. Alleen lezen.",
+    notAvailableTitle: "Niet beschikbaar",
+    notAvailableDescription: "Dit onderdeel gebruikt het stalteam. De gegevens van je paarden zie je elders in HorsePowr.",
     trainer: 'Trainer',
     owner: 'Eigenaar',
     vet: 'Dierenarts',
