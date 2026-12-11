@@ -242,6 +242,8 @@ suite('report', async (browser) => {
   await page.getByLabel('Demo Horse 01').check();
   await page.getByRole('button', { name: 'Show' }).click();
   await page.waitForURL(/kind=health/);
+  await page.waitForLoadState('networkidle');
+  await appears(page.locator('[data-testid=report-summary]', { hasText: '1 horses' }));
   const health = await rows.count();
   const horses = await rows.locator('td:nth-child(3)').allInnerTexts();
   check('filter by horse + kind', health >= 1 && horses.every((h) => h === 'Demo Horse 01'), `${health} rows`);
