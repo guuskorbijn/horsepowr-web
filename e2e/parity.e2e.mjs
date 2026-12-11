@@ -188,6 +188,44 @@ suite('documents', async (browser) => {
   await owner.context.close();
 });
 
+// ---------------------------------------------------------------- master data
+suite('master data', async (browser) => {
+  const { page, context } = await login(browser, 'trainer');
+  await page.goto(`${BASE}/horses/${HORSE_01}`, { waitUntil: 'networkidle' });
+  check('owner shown on the horse', await appears(page.locator('[data-testid=owners]', { hasText: 'Demo Owner' })));
+  await page.getByRole('button', { name: 'Edit' }).first().click();
+  await page.fill('#md-registeredName', 'Demo Registered Star');
+  await page.fill('#md-feiId', 'ned00001');
+  await page.fill('#md-sire', 'Synthetic Sire');
+  await page.getByRole('button', { name: 'Save' }).click();
+  check('master data saved (identifier upper-cased)', await appears(page.locator('[data-testid=master-data]', { hasText: 'NED00001' })));
+
+  // Owner links: blocked on the current schema — a trainer insert into
+  // horse_contacts hits "infinite recursion detected in policy" since
+  // 20261210000002_owner_scope. Run with E2E_OWNER_LINKS=1 once that is fixed.
+  if (process.env.E2E_OWNER_LINKS === '1') {
+    await page.getByRole('button', { name: 'Edit' }).first().click();
+    await page.fill('#md-new-owner', 'E2E Second Owner');
+    await page.getByRole('button', { name: 'Save' }).click();
+    check('new owner created and linked', await appears(page.locator('[data-testid=owners]', { hasText: 'E2E Second Owner' })));
+    await page.getByRole('button', { name: 'Edit' }).first().click();
+    await page.getByLabel('E2E Second Owner').uncheck();
+    await page.getByRole('button', { name: 'Save' }).click();
+    await page.waitForFunction(() => !document.querySelector('[data-testid=owners]')?.textContent?.includes('E2E Second Owner'), null, { timeout: 15000 }).catch(() => undefined);
+    check('owner unlinked, other owner kept', (await page.locator('[data-testid=owners]').innerText()).trim() === 'Demo Owner');
+  } else {
+    console.log('SKIP  owner linking (blocked by horse_contacts RLS recursion; E2E_OWNER_LINKS=1 to run)');
+  }
+  await page.screenshot({ path: `${OUT}/master-data.png` });
+  await context.close();
+
+  const staff = await login(browser, 'staff');
+  await staff.page.goto(`${BASE}/horses/${HORSE_01}`, { waitUntil: 'networkidle' });
+  await appears(staff.page.locator('[data-testid=master-data]'));
+  check('staff reads master data, cannot edit', (await staff.page.getByRole('button', { name: 'Edit' }).count()) === 0);
+  await staff.context.close();
+});
+
 async function main() {
   const only = process.argv[2];
   const browser = await chromium.launch();

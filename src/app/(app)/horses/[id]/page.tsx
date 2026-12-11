@@ -16,6 +16,8 @@ import { listContacts, listHorseContactLinks } from '@/data/contactRepository';
 import { listPeople } from '@/data/planningRepository';
 import { listHorseDocuments } from '@/data/documentRepository';
 import { HorseDocumentsCard } from '@/components/horse/HorseDocumentsCard';
+import { HorseMasterDataCard } from '@/components/horse/HorseMasterDataCard';
+import { masterDataFromRow, ownersOf } from '@/services/horse/masterDataForm';
 import { horseTimeZone } from '@/services/calendar/defaultTimeZone';
 import type { Person } from '@/types/people';
 import { HorseHealthCard } from '@/components/horse/HorseHealthCard';
@@ -36,6 +38,9 @@ type LoadResult =
       allContacts: ContactRow[];
       people: Person[];
       documents: HorseDocumentRow[];
+      owners: ContactRow[];
+      ownerContacts: ContactRow[];
+      canManage: boolean;
       timeZone: string | null;
       orgId: string;
       userId: string;
@@ -70,6 +75,9 @@ async function load(id: string): Promise<LoadResult> {
       allContacts,
       people: people.filter((p) => p.active),
       documents,
+      owners: ownersOf(id, allContacts, links),
+      ownerContacts: allContacts.filter((c) => c.role === 'owner'),
+      canManage: ctx.capabilities.canManage,
       timeZone: (() => {
         const zone = horseTimeZone(horse.id, [horse], ctx.locations.map((l) => ({ id: l.id, timezone: l.timezone ?? null })), '');
         return zone === '' ? null : zone;
@@ -101,7 +109,7 @@ export default async function HorseDetailPage({
     );
   }
 
-  const { horse, sessions, locations, health, contacts, allContacts, people, documents, timeZone, orgId, userId, canEdit } = result;
+  const { horse, sessions, locations, health, contacts, allContacts, people, documents, owners, ownerContacts, canManage, timeZone, orgId, userId, canEdit } = result;
   return (
     <>
       <BackLink label={t('nav.commandCenter')} />
@@ -133,6 +141,15 @@ export default async function HorseDetailPage({
       />
       <div className="space-y-6">
         <HorseDetailsCard horse={horse} locations={locations} />
+        <HorseMasterDataCard
+          horseId={horse.id}
+          orgId={orgId}
+          userId={userId}
+          canManage={canManage}
+          values={masterDataFromRow(horse)}
+          owners={owners}
+          ownerContacts={ownerContacts}
+        />
         <TrainingCalendarCard
           calendar={buildTrainingCalendar(sessions, new Date().toISOString().slice(0, 10))}
         />
