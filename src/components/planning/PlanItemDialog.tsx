@@ -9,16 +9,12 @@ import { Select, Textarea } from '@/components/ui/FormControls';
 import { useTranslation } from '@/i18n/LocaleProvider';
 import { formatDayKey, formatTime } from '@/services/format';
 import { NOT_DONE_REASONS, type NotDoneReason } from '@/types/calendar';
-import { NOT_DONE_NOTE_MAX, type Outcome } from '@/services/planning/boardActions';
+import { NOT_DONE_NOTE_MAX } from '@/services/planning/boardActions';
+import type { PlanItemEdit } from '@/hooks/usePlanningActions';
 import type { BoardItem } from '@/services/planning/planningBoard';
 import type { Person } from '@/types/people';
 import { cn } from '@/lib/cn';
 
-export interface PlanItemEdit {
-  outcome?: Outcome;
-  personId?: string | null;
-  moveToDayKey?: string;
-}
 
 /** Open, mark done / not done (+ reason, note), assign a person or move one item. */
 export function PlanItemDialog({

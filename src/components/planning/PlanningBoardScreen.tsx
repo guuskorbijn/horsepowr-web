@@ -9,7 +9,6 @@ import { Select } from '@/components/ui/FormControls';
 import { useTranslation } from '@/i18n/LocaleProvider';
 import { usePersistentState } from '@/hooks/usePersistentState';
 import { getBrowserSupabase } from '@/lib/supabase/browser';
-import { log } from '@/lib/log';
 import { cn } from '@/lib/cn';
 import { formatDayRange } from '@/services/format';
 import { shiftAgenda } from '@/services/calendar/agendaService';
@@ -20,14 +19,15 @@ import {
   type BoardFilters,
   type BoardItem,
 } from '@/services/planning/planningBoard';
-import { bulkAssignTargets, movePatch, outcomePatch, type QuickAddDraft } from '@/services/planning/boardActions';
-import { applyToMany, copyWeek, editorOf, quickAdd, type WriteSummary } from '@/services/planning/planningWrites';
+import { bulkAssignTargets, movePatch, type QuickAddDraft } from '@/services/planning/boardActions';
+import { copyWeek, quickAdd } from '@/services/planning/planningWrites';
+import { usePlanningActions } from '@/hooks/usePlanningActions';
 import type { PlanningPayload } from '@/services/planning/planningLoader';
 import { ACTIVITY_KINDS, type ActivityKind } from '@/types/people';
 import type { EventOccurrence } from '@/types/calendar';
 import { BoardChip } from './BoardChip';
 import { QuickAddDialog, type QuickAddTarget } from './QuickAddDialog';
-import { PlanItemDialog, type PlanItemEdit } from './PlanItemDialog';
+import { PlanItemDialog } from './PlanItemDialog';
 
 /** Chips shown per cell before "+n". */
 const CELL_LIMIT = 3;
@@ -58,9 +58,6 @@ export function PlanningBoardScreen({
   const [quickAddTarget, setQuickAddTarget] = useState<QuickAddTarget | null>(null);
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [bulkPerson, setBulkPerson] = useState('');
   const [bulkDay, setBulkDay] = useState('');
 
@@ -76,11 +73,8 @@ export function PlanningBoardScreen({
       }),
     [payload, filters],
   );
-  const occurrenceByKey = useMemo(
-    () => new Map<string, EventOccurrence>(payload.occurrences.map((o) => [o.key, o])),
-    [payload.occurrences],
-  );
-  const masters = useMemo(() => new Map(payload.events.map((e) => [e.id, e])), [payload.events]);
+  const { busy, error, notice, setError, setNotice, run, applyMany, saveItem, patchForOutcome, occurrenceByKey, masters } =
+    usePlanningActions(payload);
   const horseName = useMemo(() => new Map(payload.horses.map((h) => [h.id, h.name])), [payload.horses]);
   const personName = useMemo(() => new Map(payload.people.map((p) => [p.id, p.display_name])), [payload.people]);
 
@@ -110,56 +104,6 @@ export function PlanningBoardScreen({
     return [...byKey.values()];
   };
 
-  const finish = async (summary: WriteSummary, okMessage: string): Promise<void> => {
-    if (summary.conflicts.length > 0) {
-      const first = summary.conflicts[0]!;
-      const editor = await editorOf(getBrowserSupabase(), first);
-      const who = editor ? (payload.profileNames[editor] ?? t('planning.someoneElse')) : t('planning.someoneElse');
-      setNotice(t('planning.conflict').replace('{name}', who).replace('{n}', String(summary.conflicts.length)));
-    } else {
-      setNotice(okMessage.replace('{n}', String(summary.written)));
-    }
-    setSelectedKeys(new Set());
-    setSelectedHorses(new Set());
-    router.refresh();
-  };
-
-  const run = async (work: () => Promise<void>): Promise<void> => {
-    setBusy(true);
-    setError(null);
-    setNotice(null);
-    try {
-      await work();
-    } catch (err: unknown) {
-      log.error('planning: write failed', { error: err instanceof Error ? err.message : String(err) });
-      setError(t('planning.errorSave'));
-      router.refresh();
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const saveItem = (item: BoardItem, edit: PlanItemEdit): void => {
-    const occurrence = occurrenceByKey.get(item.key);
-    if (!occurrence) return;
-    void run(async () => {
-      const patch = {
-        ...(edit.outcome ? outcomePatchOrThrow(edit.outcome) : {}),
-        ...(edit.personId !== undefined ? { assignee_person_id: edit.personId } : {}),
-        ...(edit.moveToDayKey ? (movePatch(occurrence, edit.moveToDayKey) ?? {}) : {}),
-      };
-      const summary = await applyToMany(getBrowserSupabase(), [occurrence], masters, () => patch);
-      setOpenKey(null);
-      await finish(summary, t('planning.saved'));
-    });
-  };
-
-  const outcomePatchOrThrow = (outcome: Parameters<typeof outcomePatch>[0]) => {
-    const patch = outcomePatch(outcome);
-    if ('error' in patch) throw new Error('note too long');
-    return patch;
-  };
-
   const onDrop = (event: DragEvent<HTMLTableCellElement>, horseId: string, dayKey: string): void => {
     event.preventDefault();
     const key = event.dataTransfer.getData('text/plain');
@@ -169,10 +113,7 @@ export function PlanningBoardScreen({
     // The horse can only change on a one-off item (an override has no horse).
     const horseChange = !occurrence.recurring && occurrence.horse_id !== horseId ? { horse_id: horseId } : null;
     if (moved === null && horseChange === null) return;
-    void run(async () => {
-      const summary = await applyToMany(getBrowserSupabase(), [occurrence], masters, () => ({ ...moved, ...horseChange }));
-      await finish(summary, t('planning.saved'));
-    });
+    void applyMany([occurrence], () => ({ ...moved, ...horseChange }));
   };
 
   const submitQuickAdd = (draft: QuickAddDraft): void => {
@@ -198,6 +139,14 @@ export function PlanningBoardScreen({
       timeZone: horseTimeZone(horseId, payload.horses, payload.locations, readerTimeZone),
       locationId: horse?.location_id ?? null,
     });
+  };
+
+  const bulk = async (patchFor: Parameters<typeof applyMany>[1]): Promise<void> => {
+    const ok = await applyMany(bulkTargets(), patchFor);
+    if (ok) {
+      setSelectedKeys(new Set());
+      setSelectedHorses(new Set());
+    }
   };
 
   const toggle = <T,>(set: ReadonlySet<T>, value: T): Set<T> => {
@@ -322,19 +271,16 @@ export function PlanningBoardScreen({
             <option value="">{t('planning.nobody')}</option>
             {payload.people.filter((p) => p.active).map((p) => <option key={p.id} value={p.id}>{p.display_name}</option>)}
           </Select>
-          <Button size="sm" variant="secondary" disabled={busy} onClick={() => void run(async () => {
-            const summary = await applyToMany(getBrowserSupabase(), bulkTargets(), masters, () => ({ assignee_person_id: bulkPerson || null }));
-            await finish(summary, t('planning.bulkDone'));
-          })}>{t('planning.assignPerson')}</Button>
-          <Button size="sm" variant="secondary" disabled={busy} onClick={() => void run(async () => {
-            const summary = await applyToMany(getBrowserSupabase(), bulkTargets(), masters, () => outcomePatchOrThrow({ status: 'done' }));
-            await finish(summary, t('planning.bulkDone'));
-          })}>{t('planning.markDone')}</Button>
+          <Button size="sm" variant="secondary" disabled={busy} onClick={() => void bulk(() => ({ assignee_person_id: bulkPerson || null }))}>
+            {t('planning.assignPerson')}
+          </Button>
+          <Button size="sm" variant="secondary" disabled={busy} onClick={() => void bulk(() => patchForOutcome({ status: 'done' }))}>
+            {t('planning.markDone')}
+          </Button>
           <input type="date" aria-label={t('planning.moveTo')} value={bulkDay} onChange={(e) => setBulkDay(e.target.value)} className="h-9 rounded-md border border-line bg-surface px-2 text-[13px]" />
-          <Button size="sm" variant="secondary" disabled={busy || bulkDay.length === 0} onClick={() => void run(async () => {
-            const summary = await applyToMany(getBrowserSupabase(), bulkTargets(), masters, (o) => movePatch(o, bulkDay));
-            await finish(summary, t('planning.bulkDone'));
-          })}>{t('planning.move')}</Button>
+          <Button size="sm" variant="secondary" disabled={busy || bulkDay.length === 0} onClick={() => void bulk((o) => movePatch(o, bulkDay))}>
+            {t('planning.move')}
+          </Button>
           <Button size="sm" variant="ghost" onClick={() => { setSelectedKeys(new Set()); setSelectedHorses(new Set()); }}>{t('planning.clearSelection')}</Button>
         </div>
       ) : null}
@@ -401,7 +347,7 @@ export function PlanningBoardScreen({
       <p className="text-[12px] text-text-tertiary">{t('planning.legend')} · {t('planning.itemCount').replace('{n}', String(board.itemCount))}</p>
 
       <QuickAddDialog
-        key={quickAddTarget ? `${quickAddTarget.horseId}:${quickAddTarget.dayKey}` : 'none'}
+        key={quickAddTarget ? `${quickAddTarget.horseId}:${quickAddTarget.dayKey}` : 'qa-none'}
         target={quickAddTarget}
         people={payload.people}
         activityTypes={payload.activityTypes}
@@ -411,7 +357,7 @@ export function PlanningBoardScreen({
         onSubmit={submitQuickAdd}
       />
       <PlanItemDialog
-        key={openKey ?? 'none'}
+        key={openKey ?? 'item-none'}
         item={openItem}
         horseName={openItem?.horseId ? (horseName.get(openItem.horseId) ?? null) : null}
         note={openItem && !openItem.recurring ? (masters.get(openItem.eventId)?.not_done_note ?? null) : null}
@@ -420,7 +366,9 @@ export function PlanningBoardScreen({
         busy={busy}
         error={error}
         onClose={() => setOpenKey(null)}
-        onSave={(edit) => openItem && saveItem(openItem, edit)}
+        onSave={(edit) => {
+          if (openItem) void saveItem(openItem.key, edit).then((ok) => ok && setOpenKey(null));
+        }}
       />
     </div>
   );
