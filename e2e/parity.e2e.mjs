@@ -147,6 +147,47 @@ suite('health', async (browser) => {
   await owner.context.close();
 });
 
+// ---------------------------------------------------------------- documents
+suite('documents', async (browser) => {
+  const { page, context } = await login(browser, 'staff');
+  await page.goto(`${BASE}/horses/${HORSE_01}`, { waitUntil: 'networkidle' });
+  const rows = page.locator('[data-testid=document-list] > li');
+  const before = await rows.count();
+  await page.getByRole('button', { name: /^Add$/ }).nth(1).click();
+  await page.setInputFiles('#document-file', { name: 'synthetic passport.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n% synthetic\n') });
+  await page.fill('#document-title', 'E2E passport');
+  await page.getByRole('button', { name: 'Upload' }).click();
+  check('upload adds the document', await appears(page.locator('text=E2E passport')), `${before} before`);
+
+  // A wrong type is refused before upload.
+  await page.getByRole('button', { name: /^Add$/ }).nth(1).click();
+  await page.setInputFiles('#document-file', { name: 'tool.exe', mimeType: 'application/x-msdownload', buffer: Buffer.from('MZ') });
+  check('unsupported type refused', await appears(page.locator('text=This file type is not supported')) && (await page.getByRole('button', { name: 'Upload' }).isDisabled()));
+  await page.getByRole('button', { name: 'Cancel' }).click();
+
+  // Headless Chromium downloads a PDF instead of showing it, so assert on the
+  // signed-link request (and that a tab was opened for it).
+  const [signed] = await Promise.all([
+    page.waitForResponse((r) => r.url().includes('/storage/v1/object/sign/'), { timeout: 15000 }),
+    context.waitForEvent('page', { timeout: 15000 }),
+    rows.filter({ hasText: 'E2E passport' }).getByRole('button', { name: 'Open' }).click(),
+  ]);
+  check('open uses a signed link', signed.status() === 200, signed.url().split('/sign/')[0] + '/sign/…');
+  for (const extra of context.pages().slice(1)) await extra.close();
+  await page.screenshot({ path: `${OUT}/documents.png` });
+
+  await rows.filter({ hasText: 'E2E passport' }).getByRole('button', { name: 'Remove' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Remove' }).click();
+  await page.waitForFunction(() => !document.body.innerText.includes('E2E passport'), null, { timeout: 15000 }).catch(() => undefined);
+  check('remove hides the document (tombstone)', (await page.locator('text=E2E passport').count()) === 0);
+  await context.close();
+
+  const owner = await login(browser, 'owner');
+  await owner.page.goto(`${BASE}/horses/${HORSE_01}`, { waitUntil: 'networkidle' });
+  check('owner has no document upload', (await owner.page.getByRole('button', { name: /^Add$/ }).count()) === 0);
+  await owner.context.close();
+});
+
 async function main() {
   const only = process.argv[2];
   const browser = await chromium.launch();
