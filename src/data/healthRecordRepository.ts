@@ -1,6 +1,7 @@
 import type { Supa } from '@/lib/supabase/types';
 import { unwrap } from '@/data/errors';
 import type { HealthRecordKind, HealthRecordRow } from '@/types/db';
+import type { MedicationRoute, SoundnessLeg, SoundnessStatus } from '@/types/health';
 
 /**
  * Health notes per horse: what the stable writes down (a vaccination and its
@@ -13,6 +14,16 @@ export interface HealthRecordInput {
   title: string;
   body: string | null;
   valid_until: string | null;
+  // v0.3 care fields (20261209000004/6, 20261210000004).
+  medication_product?: string | null;
+  dose?: string | null;
+  route?: MedicationRoute | null;
+  performed_by_person_id?: string | null;
+  performed_by_contact_id?: string | null;
+  done?: boolean;
+  soundness_status?: SoundnessStatus | null;
+  soundness_leg?: SoundnessLeg | null;
+  external_url?: string | null;
 }
 
 export async function listHealthRecordsForHorse(supa: Supa, horseId: string): Promise<HealthRecordRow[]> {

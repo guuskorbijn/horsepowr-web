@@ -102,6 +102,51 @@ suite('planning board', async (browser) => {
   await owner.context.close();
 });
 
+// ---------------------------------------------------------------- health
+const HORSE_01 = '0a11ce00-0000-4000-8000-000000001000';
+suite('health', async (browser) => {
+  const { page, context } = await login(browser, 'staff');
+  await page.goto(`${BASE}/horses/${HORSE_01}`, { waitUntil: 'networkidle' });
+  const list = page.locator('[data-testid=health-list] > li');
+  await appears(list);
+  check('timeline lists the seeded records', (await list.count()) >= 3, `${await list.count()} records`);
+  check('medication detail shown', await appears(page.locator('text=Product A · 10 ml · Oral')));
+  check('expiry shown', await appears(page.locator('text=/Expires in \\d+ d/')));
+  await page.selectOption('#health-group', 'medication');
+  check('group filter narrows the list', (await list.count()) === 1);
+  await page.selectOption('#health-group', 'all');
+
+  // Staff records a soundness check (daily work, v0.3).
+  await page.getByRole('button', { name: /^Add$/ }).first().click();
+  await page.selectOption('#health-kind', 'soundness_check');
+  await page.fill('#health-title', 'E2E trot-up');
+  await page.selectOption('#health-soundness', 'lame');
+  await page.selectOption('#health-leg', 'lf');
+  await page.fill('#health-url', 'https://example.test/clip');
+  await page.getByRole('button', { name: 'Save' }).click();
+  check('soundness check saved with leg and link', await appears(page.locator('text=/E2E trot-up/')) && (await appears(page.locator('text=/Lame \\(Left fore\\)/'))));
+
+  // Influenza: valid-until is suggested 6 months on.
+  await page.getByRole('button', { name: /^Add$/ }).first().click();
+  await page.selectOption('#health-kind', 'vaccination_influenza');
+  const suggested = await page.inputValue('#health-valid');
+  check('influenza suggests valid-until', /^\d{4}-\d{2}-\d{2}$/.test(suggested), suggested);
+  // Farrier with a repeat plans a recurring agenda item.
+  await page.selectOption('#health-kind', 'farrier');
+  await page.fill('#health-title', 'E2E farrier');
+  await page.fill('#health-repeat', '6');
+  await page.getByRole('button', { name: 'Save' }).click();
+  check('farrier with repeat saved', await appears(page.locator('text=E2E farrier')));
+  await page.screenshot({ path: `${OUT}/health.png`, fullPage: true });
+  await context.close();
+
+  const owner = await login(browser, 'owner');
+  await owner.page.goto(`${BASE}/horses/${HORSE_01}`, { waitUntil: 'networkidle' });
+  await appears(owner.page.locator('[data-testid=health-list]'));
+  check('owner reads health, cannot add', (await owner.page.locator('[data-testid=health-list] > li').count()) >= 3 && (await owner.page.getByRole('button', { name: /^Add$/ }).count()) === 0);
+  await owner.context.close();
+});
+
 async function main() {
   const only = process.argv[2];
   const browser = await chromium.launch();

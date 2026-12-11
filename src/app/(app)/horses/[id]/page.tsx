@@ -13,6 +13,9 @@ import { getHorse } from '@/data/horseRepository';
 import { listSessionsForHorse } from '@/data/sessionRepository';
 import { listHealthRecordsForHorse } from '@/data/healthRecordRepository';
 import { listContacts, listHorseContactLinks } from '@/data/contactRepository';
+import { listPeople } from '@/data/planningRepository';
+import { horseTimeZone } from '@/services/calendar/defaultTimeZone';
+import type { Person } from '@/types/people';
 import { HorseHealthCard } from '@/components/horse/HorseHealthCard';
 import { HorseContactsCard } from '@/components/horse/HorseContactsCard';
 import { TrainingCalendarCard } from '@/components/horse/TrainingCalendarCard';
@@ -28,6 +31,9 @@ type LoadResult =
       locations: LocationRow[];
       health: HealthRecordRow[];
       contacts: ContactRow[];
+      allContacts: ContactRow[];
+      people: Person[];
+      timeZone: string | null;
       orgId: string;
       userId: string;
       canEdit: boolean;
@@ -41,11 +47,13 @@ async function load(id: string): Promise<LoadResult> {
     const supa = await getServerSupabase();
     const horse = await getHorse(supa, id);
     if (!horse) return { status: 'not-found' };
-    const [sessions, health, allContacts, links] = await Promise.all([
+    const [sessions, health, allContacts, links, people] = await Promise.all([
       listSessionsForHorse(supa, id),
       listHealthRecordsForHorse(supa, id),
       listContacts(supa, horse.org_id),
       listHorseContactLinks(supa),
+      // People are a v0.3 table; an older target without it still shows the horse.
+      listPeople(supa, horse.org_id).catch((): Person[] => []),
     ]);
     const linked = new Set(links.filter((l) => l.horse_id === id).map((l) => l.contact_id));
     return {
@@ -55,6 +63,12 @@ async function load(id: string): Promise<LoadResult> {
       locations: ctx.locations,
       health,
       contacts: allContacts.filter((c) => linked.has(c.id)),
+      allContacts,
+      people: people.filter((p) => p.active),
+      timeZone: (() => {
+        const zone = horseTimeZone(horse.id, [horse], ctx.locations.map((l) => ({ id: l.id, timezone: l.timezone ?? null })), '');
+        return zone === '' ? null : zone;
+      })(),
       orgId: horse.org_id,
       userId: ctx.userId,
       canEdit: ctx.capabilities.canEdit,
@@ -82,7 +96,7 @@ export default async function HorseDetailPage({
     );
   }
 
-  const { horse, sessions, locations, health, contacts, orgId, userId, canEdit } = result;
+  const { horse, sessions, locations, health, contacts, allContacts, people, timeZone, orgId, userId, canEdit } = result;
   return (
     <>
       <BackLink label={t('nav.commandCenter')} />
@@ -125,6 +139,9 @@ export default async function HorseDetailPage({
             userId={userId}
             canEdit={canEdit}
             records={health}
+            people={people}
+            contacts={allContacts}
+            timeZone={timeZone}
           />
           <HorseContactsCard contacts={contacts} />
         </div>
