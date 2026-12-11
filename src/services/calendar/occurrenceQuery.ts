@@ -1,6 +1,6 @@
 /**
  * MIRRORED FROM THE MOBILE REPO — do not edit here.
- * Vendored from the mobile repo, commit 3166118, do not edit here.
+ * Vendored from the mobile repo, commit f845dac, do not edit here.
  *
  * Source: horsepowr/src/services/calendar/occurrenceQuery.ts
  *
@@ -100,7 +100,10 @@ function baseOccurrence(event: CalendarEvent): Omit<
     timezone: event.timezone,
     location_id: event.location_id,
     assignee_id: event.assignee_id,
+    assignee_person_id: event.assignee_person_id ?? null,
+    activity_type_id: event.activity_type_id ?? null,
     status: event.status,
+    not_done_reason: event.not_done_reason ?? null,
     targets: event.targets,
   };
 }
@@ -136,7 +139,14 @@ function applyOverride(
     title: override.title ?? occurrence.title,
     notes: override.notes ?? occurrence.notes,
     assignee_id: override.assignee_id ?? occurrence.assignee_id,
+    assignee_person_id: override.assignee_person_id ?? occurrence.assignee_person_id ?? null,
     status: override.cancelled ? 'cancelled' : (override.status ?? occurrence.status),
+    // The reason belongs to the status it explains: an override that sets its
+    // own status brings its own reason (or none).
+    not_done_reason:
+      override.status !== null
+        ? (override.not_done_reason ?? null)
+        : (occurrence.not_done_reason ?? null),
     targets: override.targets ?? occurrence.targets,
   };
 }

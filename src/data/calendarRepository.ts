@@ -58,6 +58,11 @@ function toEvent(row: CalendarEventRow): CalendarEvent {
     updated_at: row.updated_at,
     updated_by: row.updated_by ?? null,
     deleted_at: row.deleted_at,
+    assignee_person_id: row.assignee_person_id ?? null,
+    activity_type_id: row.activity_type_id ?? null,
+    not_done_reason: row.not_done_reason ?? null,
+    not_done_note: row.not_done_note ?? null,
+    ...(row.source !== undefined ? { source: row.source } : {}),
   };
 }
 
@@ -77,6 +82,9 @@ function toOverride(row: CalendarEventOverrideRow): CalendarEventOverride {
     created_at: row.created_at,
     updated_at: row.updated_at,
     deleted_at: row.deleted_at,
+    assignee_person_id: row.assignee_person_id ?? null,
+    not_done_reason: row.not_done_reason ?? null,
+    not_done_note: row.not_done_note ?? null,
   };
 }
 

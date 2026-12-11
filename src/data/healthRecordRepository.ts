@@ -1,6 +1,7 @@
 import type { Supa } from '@/lib/supabase/types';
 import { unwrap } from '@/data/errors';
 import type { HealthRecordKind, HealthRecordRow } from '@/types/db';
+import type { MedicationRoute, SoundnessLeg, SoundnessStatus } from '@/types/health';
 
 /**
  * Health notes per horse: what the stable writes down (a vaccination and its
@@ -13,6 +14,16 @@ export interface HealthRecordInput {
   title: string;
   body: string | null;
   valid_until: string | null;
+  // v0.3 care fields (20261209000004/6, 20261210000004).
+  medication_product?: string | null;
+  dose?: string | null;
+  route?: MedicationRoute | null;
+  performed_by_person_id?: string | null;
+  performed_by_contact_id?: string | null;
+  done?: boolean;
+  soundness_status?: SoundnessStatus | null;
+  soundness_leg?: SoundnessLeg | null;
+  external_url?: string | null;
 }
 
 export async function listHealthRecordsForHorse(supa: Supa, horseId: string): Promise<HealthRecordRow[]> {
@@ -24,6 +35,27 @@ export async function listHealthRecordsForHorse(supa: Supa, horseId: string): Pr
       .is('deleted_at', null)
       .order('occurred_on', { ascending: false }),
     'listHealthRecordsForHorse',
+  );
+}
+
+/** Every record of the org in an inclusive day range (activity report). */
+export async function listHealthRecordsInRange(
+  supa: Supa,
+  orgId: string,
+  fromKey: string,
+  toKey: string,
+): Promise<HealthRecordRow[]> {
+  return unwrap<HealthRecordRow[]>(
+    await supa
+      .from('horse_health_records')
+      .select('*')
+      .eq('org_id', orgId)
+      .is('deleted_at', null)
+      .gte('occurred_on', fromKey)
+      .lte('occurred_on', toKey)
+      .order('occurred_on', { ascending: true })
+      .limit(10000),
+    'listHealthRecordsInRange',
   );
 }
 

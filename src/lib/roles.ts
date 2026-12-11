@@ -1,40 +1,43 @@
 import type { UserRole } from '@/types/db';
+import { canDoDailyWork, canManageStable, isOwnerRole } from '@/services/auth/permissions';
 
 /**
- * Centralised role -> capability mapping. This is the ONE place that maps a
- * role to what UI affordances it gets, so the future `analyst` role is a
- * one-line addition here (see CLAUDE.md / OVERNIGHT report), not a refactor
- * scattered across components.
+ * Centralised role -> capability mapping, derived from the MIRRORED app
+ * permissions (`services/auth/permissions.ts`), so web and app can never
+ * disagree about who may do what. The database (RLS) is the real gate; this is
+ * defence-in-depth and UX clarity.
  *
- * These mirror the existing Supabase RLS (the database is the real gate):
- *   trainer = full create/edit · owner = read-all · vet = read filtered per horse.
- * The UI gating below is defence-in-depth and UX clarity — RLS still enforces.
+ *   trainer = everything · staff = daily work (agenda outcome, health & care
+ *   incl. medication, documents, session notes, imports) · owner = read-only,
+ *   own horses only (RLS can_see_horse) · vet = read-only, every horse.
  */
 export interface Capabilities {
-  /** Can create/edit horses, locations, and session annotations. */
+  /** Daily work: agenda items + outcome, health & care, documents, session notes. */
   canEdit: boolean;
-  /** Can manage org setup (horses/locations CRUD, view team). */
+  /** Stable admin: horses, locations, contacts, owners, team. Trainer only. */
   canManage: boolean;
-  /** Sees only horses they're assigned to (vet). */
+  /** Sees only some horses (owner: those linked to its owner-contact). */
   perHorseScoped: boolean;
-  /** Can import an activity file (TCX/GPX/FIT) as a new session. RLS: trainer-only writes. */
+  /** Can import an activity file (TCX/GPX/FIT) as a new session. */
   canImport: boolean;
+  /** An owner account: calm "no horses linked yet" copy, never write affordances. */
+  isOwner: boolean;
 }
 
-const CAPABILITIES: Readonly<Record<UserRole, Capabilities>> = {
-  trainer: { canEdit: true, canManage: true, perHorseScoped: false, canImport: true },
-  owner: { canEdit: false, canManage: false, perHorseScoped: false, canImport: false },
-  vet: { canEdit: false, canManage: false, perHorseScoped: true, canImport: false },
-  // FUTURE: add `analyst: { ... }` here once the role exists in the DB. No other
-  // file should need to change. Until then the analyst logs in as trainer/owner.
-};
-
-export function capabilitiesFor(role: UserRole): Capabilities {
-  return CAPABILITIES[role];
+export function capabilitiesFor(role: UserRole | null | undefined): Capabilities {
+  const daily = canDoDailyWork(role ?? null);
+  return {
+    canEdit: daily,
+    canManage: canManageStable(role ?? null),
+    perHorseScoped: isOwnerRole(role ?? null),
+    canImport: daily,
+    isOwner: isOwnerRole(role ?? null),
+  };
 }
 
-export const ROLE_LABELS: Readonly<Record<UserRole, string>> = {
-  trainer: 'Trainer',
-  owner: 'Owner',
-  vet: 'Vet',
+export const ROLE_LABEL_KEYS: Readonly<Record<UserRole, string>> = {
+  trainer: 'roles.trainer',
+  staff: 'roles.staff',
+  owner: 'roles.owner',
+  vet: 'roles.vet',
 };
