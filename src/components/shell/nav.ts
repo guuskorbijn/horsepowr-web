@@ -11,6 +11,7 @@ import {
   Contact,
   Trophy,
   Rows3,
+  FileSpreadsheet,
 } from 'lucide-react';
 import { HorseIcon } from '@/components/icons/HorseIcon';
 
@@ -29,6 +30,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { href: '/', labelKey: 'nav.commandCenter', icon: LayoutDashboard },
   { href: '/agenda', labelKey: 'nav.agenda', icon: CalendarDays },
   { href: '/planning', labelKey: 'nav.planning', icon: Rows3 },
+  { href: '/reports/activity', labelKey: 'nav.reports', icon: FileSpreadsheet },
   { href: '/competitions', labelKey: 'nav.competitions', icon: Trophy },
   { href: '/stable', labelKey: 'nav.stable', icon: LayoutGrid },
   { href: '/sessions', labelKey: 'nav.sessions', icon: Activity },

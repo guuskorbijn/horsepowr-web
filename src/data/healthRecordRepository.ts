@@ -38,6 +38,27 @@ export async function listHealthRecordsForHorse(supa: Supa, horseId: string): Pr
   );
 }
 
+/** Every record of the org in an inclusive day range (activity report). */
+export async function listHealthRecordsInRange(
+  supa: Supa,
+  orgId: string,
+  fromKey: string,
+  toKey: string,
+): Promise<HealthRecordRow[]> {
+  return unwrap<HealthRecordRow[]>(
+    await supa
+      .from('horse_health_records')
+      .select('*')
+      .eq('org_id', orgId)
+      .is('deleted_at', null)
+      .gte('occurred_on', fromKey)
+      .lte('occurred_on', toKey)
+      .order('occurred_on', { ascending: true })
+      .limit(10000),
+    'listHealthRecordsInRange',
+  );
+}
+
 /** Every record that can expire, for the org-wide reminder. */
 export async function listExpiringCandidates(supa: Supa, orgId: string): Promise<HealthRecordRow[]> {
   return unwrap<HealthRecordRow[]>(

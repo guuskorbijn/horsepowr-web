@@ -226,6 +226,50 @@ suite('master data', async (browser) => {
   await staff.context.close();
 });
 
+// ---------------------------------------------------------------- report
+suite('report', async (browser) => {
+  const { page, context } = await login(browser, 'trainer');
+  const t0 = Date.now();
+  await page.goto(`${BASE}/reports/activity?preset=thisWeek`, { waitUntil: 'networkidle' });
+  const rows = page.locator('[data-testid=report-table] tbody tr');
+  await appears(rows);
+  const all = await rows.count();
+  check('report lists this week (agenda + health)', all > 200, `${all} rows, ${Date.now() - t0} ms`);
+  check('nav has the report', (await page.locator('a[href="/reports/activity"]').count()) > 0);
+
+  // One horse, health only.
+  await page.selectOption('#report-kind', 'health');
+  await page.getByLabel('Demo Horse 01').check();
+  await page.getByRole('button', { name: 'Show' }).click();
+  await page.waitForURL(/kind=health/);
+  const health = await rows.count();
+  const horses = await rows.locator('td:nth-child(3)').allInnerTexts();
+  check('filter by horse + kind', health >= 1 && horses.every((h) => h === 'Demo Horse 01'), `${health} rows`);
+
+  const [download] = await Promise.all([
+    page.waitForEvent('download', { timeout: 15000 }),
+    page.getByRole('button', { name: 'Excel (.xlsx)' }).click(),
+  ]);
+  const path = `${OUT}/${download.suggestedFilename()}`;
+  await download.saveAs(path);
+  const { readFileSync } = await import('node:fs');
+  const bytes = readFileSync(path);
+  check('xlsx downloads as a zip', /^activity-report-\d{4}-\d{2}-\d{2}-\d{4}-\d{2}-\d{2}\.xlsx$/.test(download.suggestedFilename()) && bytes[0] === 0x50 && bytes[1] === 0x4b, `${download.suggestedFilename()} ${bytes.length} B`);
+  await page.emulateMedia({ media: 'print' });
+  await page.pdf({ path: `${OUT}/activity-report.pdf` });
+  await page.emulateMedia({ media: 'screen' });
+  check('print stylesheet renders a PDF', readFileSync(`${OUT}/activity-report.pdf`).length > 1000);
+  await page.screenshot({ path: `${OUT}/report.png` });
+  await context.close();
+
+  const owner = await login(browser, 'owner');
+  await owner.page.goto(`${BASE}/reports/activity?preset=thisWeek`, { waitUntil: 'networkidle' });
+  await appears(owner.page.locator('[data-testid=report-table] tbody tr'));
+  const ownerHorses = new Set(await owner.page.locator('[data-testid=report-table] tbody tr td:nth-child(3)').allInnerTexts());
+  check('owner report only has own horses', ownerHorses.size > 0 && [...ownerHorses].every((h) => h === 'Demo Horse 01' || h === 'Demo Horse 02'), [...ownerHorses].join(', '));
+  await owner.context.close();
+});
+
 async function main() {
   const only = process.argv[2];
   const browser = await chromium.launch();
