@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
 import { Input, Field } from '@/components/ui/Input';
 import { Select, Textarea, Toggle } from '@/components/ui/FormControls';
+import { EmojiTile } from '@/components/ui/EmojiTile';
 import { StatusPill } from '@/components/ui/StatusPill';
 import { getBrowserSupabase } from '@/lib/supabase/browser';
 import {
@@ -175,15 +176,16 @@ export function HorseHealthCard({
                     type="button"
                     disabled={!canEdit}
                     onClick={() => open(record)}
-                    className="flex w-full flex-wrap items-baseline gap-x-3 gap-y-1 py-2.5 text-left enabled:hover:bg-surface-muted"
+                    className="flex w-full items-center gap-3 rounded-md px-1 py-2.5 text-left enabled:hover:bg-surface-muted"
                   >
-                    <span className="w-24 shrink-0 text-[12px] tabular-nums text-text-tertiary">
-                      {formatCalendarDate(record.occurred_on)}
-                    </span>
+                    <EmojiTile
+                      kind={record.kind}
+                      tone={reminder === undefined ? 'neutral' : reminder.state === 'expired' ? 'danger' : 'warning'}
+                    />
                     <span className="min-w-0 flex-1">
                       <span className="block text-[14px] font-medium text-text-primary">{record.title}</span>
                       <span className="block text-[12px] text-text-secondary">
-                        {t(`health.kind.${record.kind}`)}
+                        {t(`health.kind.${record.kind}`)} · {formatCalendarDate(record.occurred_on)}
                         {record.valid_until !== null
                           ? ` · ${t('health.validUntil')} ${formatCalendarDate(record.valid_until)}`
                           : ''}
@@ -195,7 +197,7 @@ export function HorseHealthCard({
                       ) : null}
                     </span>
                     {reminder !== undefined ? (
-                      <StatusPill tone="warning">
+                      <StatusPill tone={reminder.state === 'expired' ? 'danger' : 'warning'}>
                         {reminder.state === 'expired'
                           ? t('health.expired')
                           : t('health.expiresIn').replace('{days}', String(reminder.daysLeft))}

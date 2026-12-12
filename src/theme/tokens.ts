@@ -104,7 +104,8 @@ export const spacing = {
 } as const;
 
 export const radius = {
-  sm8: 8, md12: 12, lg16: 16, xl24: 24, pill999: 999,
+  // Named by role, not value (UI plan 1.6): cards 20, hero/sheets 26 — same as the app.
+  sm: 8, md: 12, lg: 20, xl: 26, pill: 999,
 } as const;
 
 // ---------------------------------------------------------------------------

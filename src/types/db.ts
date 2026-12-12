@@ -12,7 +12,9 @@ import type { CalendarEventStatus, CalendarEventType } from '@/types/calendar';
  * "make a feature work". If a column is missing, it's missing in the DB too.
  */
 
-export type UserRole = 'trainer' | 'owner' | 'vet';
+/** `staff` (rider/groom) exists once migration 20261210000000 is applied; the
+ *  web treats it as daily-work (edit, no management) and never crashes on it. */
+export type UserRole = 'trainer' | 'staff' | 'owner' | 'vet';
 
 /** Constrained vocabulary for horses.sex (20260715000000_horse_richer_data.sql). */
 export type HorseSex = 'mare' | 'gelding' | 'stallion';

@@ -5,8 +5,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Select } from '@/components/ui/FormControls';
+import { SegmentedNav } from '@/components/ui/Segmented';
 import { useTranslation } from '@/i18n/LocaleProvider';
-import { cn } from '@/lib/cn';
 import { agendaHref, type AgendaQuery } from '@/services/calendar/agendaQuery';
 import { AGENDA_VIEWS, shiftAgenda, type AgendaWindow } from '@/services/calendar/agendaService';
 import { formatDayKey, formatDayRange } from '@/services/format';
@@ -96,40 +96,24 @@ export function AgendaToolbar({
         </div>
 
         <div className="flex items-center gap-2">
-        <div role="group" aria-label={t('agenda.layoutLabel')} className="flex rounded-md border border-line p-0.5">
-          {(['time', 'list'] as const).map((layout) => (
-            <Link
-              key={layout}
-              href={agendaHref(basePath, { ...query, layout })}
-              aria-current={query.layout === layout ? 'page' : undefined}
-              className={cn(
-                'flex h-10 min-w-[4rem] items-center justify-center rounded px-3 text-[13px] font-medium',
-                query.layout === layout
-                  ? 'bg-primary-soft text-primary'
-                  : 'text-text-secondary hover:bg-surface-muted hover:text-text-primary',
-              )}
-            >
-              {t(layout === 'list' ? 'agenda.layoutList' : 'agenda.layoutTime')}
-            </Link>
-          ))}
-        </div>
-        <div role="group" aria-label={t('agenda.viewLabel')} className="flex rounded-md border border-line p-0.5">
-          {AGENDA_VIEWS.map((view) => (
-            <Link
-              key={view}
-              href={agendaHref(basePath, { ...query, view })}
-              aria-current={span.view === view ? 'page' : undefined}
-              className={cn(
-                'flex h-10 min-w-[4.5rem] items-center justify-center rounded px-3 text-[13px] font-medium',
-                span.view === view
-                  ? 'bg-primary-soft text-primary'
-                  : 'text-text-secondary hover:bg-surface-muted hover:text-text-primary',
-              )}
-            >
-              {view === 'day' ? t('agenda.viewDay') : t('agenda.viewWeek')}
-            </Link>
-          ))}
-        </div>
+        <SegmentedNav
+          label={t('agenda.layoutLabel')}
+          value={query.layout}
+          options={(['time', 'list'] as const).map((layout) => ({
+            value: layout,
+            label: t(layout === 'list' ? 'agenda.layoutList' : 'agenda.layoutTime'),
+            href: agendaHref(basePath, { ...query, layout }),
+          }))}
+        />
+        <SegmentedNav
+          label={t('agenda.viewLabel')}
+          value={span.view}
+          options={AGENDA_VIEWS.map((view) => ({
+            value: view,
+            label: view === 'day' ? t('agenda.viewDay') : t('agenda.viewWeek'),
+            href: agendaHref(basePath, { ...query, view }),
+          }))}
+        />
         </div>
       </div>
 

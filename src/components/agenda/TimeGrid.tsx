@@ -210,7 +210,7 @@ export function TimeGrid({
                       className={cn(
                         'absolute z-10 overflow-hidden rounded-md border-l-[3px] px-1.5 py-1 text-left shadow-sm transition-[top,left,opacity] duration-300',
                         canEdit ? 'cursor-grab' : 'cursor-pointer',
-                        p.item.done && 'opacity-70',
+                        p.item.done && 'grayscale',
                         p.item.cancelled && 'opacity-40 line-through',
                         isDragged && 'opacity-30',
                         pendingKey === o.key && 'animate-pulse',

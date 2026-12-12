@@ -1,9 +1,9 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft, CalendarDays, FileText } from 'lucide-react';
-import { PageHeader } from '@/components/ui/PageHeader';
+import { HorseHeaderCard } from '@/components/horse/HorseHeaderCard';
+import { computeHorseGlance } from '@/services/horseGlance';
 import { EmptyState, ErrorState } from '@/components/ui/states';
-import { StatusPill } from '@/components/ui/StatusPill';
 import { SessionsList } from '@/components/sessions/SessionsList';
 import { HorseAnalytics } from '@/components/horse/HorseAnalytics';
 import { HorseDetailsCard } from '@/components/horse/HorseDetailsCard';
@@ -85,31 +85,31 @@ export default async function HorseDetailPage({
   const { horse, sessions, locations, health, contacts, orgId, userId, canEdit } = result;
   return (
     <>
-      <BackLink label={t('nav.commandCenter')} />
-      <PageHeader
-        title={horse.name}
-        description={horse.discipline ?? t('horses.noDisciplineSet')}
-        action={
-          <div className="flex items-center gap-3">
-            {horse.active ? null : (
-              <StatusPill tone="muted">{t('horses.inactive')}</StatusPill>
-            )}
+      <HorseHeaderCard
+        horse={horse}
+        placeName={locations.find((l) => l.id === horse.location_id)?.name ?? null}
+        glance={computeHorseGlance({ todayKey: new Date().toISOString().slice(0, 10), sessions, health })}
+        backHref="/"
+        backLabel={t('nav.commandCenter')}
+        t={t}
+        actions={
+          <>
             <Link
               href={`/horses/${horse.id}/agenda`}
-              className="inline-flex h-11 items-center gap-1.5 rounded-md border border-line-strong px-3 text-[13px] font-medium text-text-primary hover:bg-surface-muted"
+              className="inline-flex h-11 items-center gap-1.5 rounded-md border border-line-strong px-4 text-[13px] font-medium text-text-primary hover:bg-surface-muted"
             >
-              <CalendarDays size={15} />
+              <CalendarDays size={15} aria-hidden />
               {t('agenda.title')}
             </Link>
             {/* The record that leaves with the horse: sale, insurer, vet. */}
             <Link
               href={`/horses/${horse.id}/dossier`}
-              className="inline-flex h-9 items-center gap-1.5 rounded-md border border-line-strong px-3 text-[13px] font-medium text-text-primary hover:bg-surface-muted"
+              className="inline-flex h-11 items-center gap-1.5 rounded-md border border-line-strong px-4 text-[13px] font-medium text-text-primary hover:bg-surface-muted"
             >
-              <FileText size={15} />
+              <FileText size={15} aria-hidden />
               {t('dossier.title')}
             </Link>
-          </div>
+          </>
         }
       />
       <div className="space-y-6">

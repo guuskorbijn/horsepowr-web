@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Syringe } from 'lucide-react';
+import { EmojiTile } from '@/components/ui/EmojiTile';
 import { Card, CardBody, CardHeader } from '@/components/ui/Card';
 import { StatusPill } from '@/components/ui/StatusPill';
 import { formatCalendarDate } from '@/services/format';
@@ -31,13 +31,13 @@ export function HealthRemindersCard({
                 href={`/horses/${r.horseId}`}
                 className="flex flex-wrap items-center gap-3 px-4 py-2.5 hover:bg-surface-muted"
               >
-                <Syringe size={15} className="text-text-tertiary" />
+                <EmojiTile kind={r.kind} tone={r.state === 'expired' ? 'danger' : 'info'} />
                 <span className="min-w-[8rem] text-[14px] font-medium text-text-primary">
                   {horseNames.get(r.horseId) ?? '—'}
                 </span>
                 <span className="flex-1 text-[13px] text-text-secondary">{r.title}</span>
                 <span className="text-[12px] tabular-nums text-text-tertiary">{formatCalendarDate(r.validUntil)}</span>
-                <StatusPill tone={r.state === 'expired' ? 'warning' : 'info'}>
+                <StatusPill tone={r.state === 'expired' ? 'danger' : 'info'}>
                   {r.state === 'expired'
                     ? t('health.expired')
                     : t('health.expiresIn').replace('{days}', String(r.daysLeft))}

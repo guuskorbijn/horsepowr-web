@@ -78,7 +78,7 @@ export default async function SessionDetailPage({
     return (
       <>
         <BackLink />
-        <ErrorState description="Could not load this session. Try again." />
+        <ErrorState description={t('ux.sessionLoadError')} />
       </>
     );
   }

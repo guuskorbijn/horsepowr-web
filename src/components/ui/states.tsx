@@ -20,11 +20,16 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        'flex flex-col items-center justify-center rounded-lg border border-dashed border-line-strong bg-surface px-6 py-14 text-center',
+        'flex flex-col items-center justify-center rounded-lg border border-line bg-surface px-6 py-14 text-center shadow-[var(--shadow-card)]',
         className,
       )}
     >
-      {icon ? <div className="mb-3 text-text-tertiary">{icon}</div> : null}
+      {/* Same pattern as the phone app: a 56 px tinted circle, calm copy. */}
+      {icon ? (
+        <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-primary-soft text-primary" aria-hidden>
+          {icon}
+        </div>
+      ) : null}
       <h3 className="font-display text-[18px] font-medium text-text-primary">{title}</h3>
       {description ? (
         <p className="mt-1 max-w-sm text-[14px] text-text-secondary">{description}</p>
@@ -43,9 +48,10 @@ export function LoadingState({ label = 'Loading…' }: { label?: string }) {
   );
 }
 
-/** Calm under failure: explain what happened and the next step, no apology. */
+/** Calm under failure: explain what happened and the next step, no apology.
+ *  Coral icon in a tinted circle, ink copy — never red text (same as the app). */
 export function ErrorState({
-  title = 'Something went wrong',
+  title,
   description,
   action,
 }: {
@@ -54,11 +60,27 @@ export function ErrorState({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-lg border border-line bg-surface px-6 py-14 text-center">
-      <AlertTriangle size={24} className="mb-3 text-danger" aria-hidden />
-      <h3 className="font-display text-[18px] font-medium text-text-primary">{title}</h3>
+    <div
+      role="alert"
+      className="flex flex-col items-center justify-center rounded-lg border border-line bg-surface px-6 py-14 text-center shadow-[var(--shadow-card)]"
+    >
+      <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-accent/10 text-accent" aria-hidden>
+        <AlertTriangle size={24} />
+      </div>
+      {/* No English default: without a title the (localised) description leads. */}
+      {title ? (
+        <h3 className="font-display text-[18px] font-medium text-text-primary">{title}</h3>
+      ) : null}
       {description ? (
-        <p className="mt-1 max-w-md text-[14px] text-text-secondary">{description}</p>
+        <p
+          className={
+            title
+              ? 'mt-1 max-w-md text-[14px] text-text-secondary'
+              : 'max-w-md font-display text-[16px] font-medium text-text-primary'
+          }
+        >
+          {description}
+        </p>
       ) : null}
       {action ? <div className="mt-5">{action}</div> : null}
     </div>
