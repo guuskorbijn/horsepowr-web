@@ -23,6 +23,7 @@ export interface Capabilities {
 
 const CAPABILITIES: Readonly<Record<UserRole, Capabilities>> = {
   trainer: { canEdit: true, canManage: true, perHorseScoped: false, canImport: true },
+  staff: { canEdit: true, canManage: false, perHorseScoped: false, canImport: false },
   owner: { canEdit: false, canManage: false, perHorseScoped: false, canImport: false },
   vet: { canEdit: false, canManage: false, perHorseScoped: true, canImport: false },
   // FUTURE: add `analyst: { ... }` here once the role exists in the DB. No other
@@ -30,11 +31,13 @@ const CAPABILITIES: Readonly<Record<UserRole, Capabilities>> = {
 };
 
 export function capabilitiesFor(role: UserRole): Capabilities {
-  return CAPABILITIES[role];
+  // An unknown future role reads as read-only rather than crashing the shell.
+  return CAPABILITIES[role] ?? CAPABILITIES.vet;
 }
 
 export const ROLE_LABELS: Readonly<Record<UserRole, string>> = {
   trainer: 'Trainer',
+  staff: 'Staff',
   owner: 'Owner',
   vet: 'Vet',
 };
