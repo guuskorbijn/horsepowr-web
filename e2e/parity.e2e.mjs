@@ -200,10 +200,9 @@ suite('master data', async (browser) => {
   await page.getByRole('button', { name: 'Save' }).click();
   check('master data saved (identifier upper-cased)', await appears(page.locator('[data-testid=master-data]', { hasText: 'NED00001' })));
 
-  // Owner links: blocked on the current schema — a trainer insert into
-  // horse_contacts hits "infinite recursion detected in policy" since
-  // 20261210000002_owner_scope. Run with E2E_OWNER_LINKS=1 once that is fixed.
-  if (process.env.E2E_OWNER_LINKS === '1') {
+  // Owner links (needs app migration 20261211000001: before it, a trainer
+  // insert into horse_contacts hit an RLS recursion).
+  {
     await page.getByRole('button', { name: 'Edit' }).first().click();
     await page.fill('#md-new-owner', 'E2E Second Owner');
     await page.getByRole('button', { name: 'Save' }).click();
@@ -213,8 +212,6 @@ suite('master data', async (browser) => {
     await page.getByRole('button', { name: 'Save' }).click();
     await page.waitForFunction(() => !document.querySelector('[data-testid=owners]')?.textContent?.includes('E2E Second Owner'), null, { timeout: 15000 }).catch(() => undefined);
     check('owner unlinked, other owner kept', (await page.locator('[data-testid=owners]').innerText()).trim() === 'Demo Owner');
-  } else {
-    console.log('SKIP  owner linking (blocked by horse_contacts RLS recursion; E2E_OWNER_LINKS=1 to run)');
   }
   await page.screenshot({ path: `${OUT}/master-data.png` });
   await context.close();
