@@ -112,7 +112,6 @@ export function NotificationInbox({ userId }: { userId: string }) {
     <div ref={panel} className="relative">
       <button
         type="button"
-        aria-label={t('inbox.label')}
         aria-expanded={open}
         onClick={() => {
           setOpen((v) => !v);
@@ -120,11 +119,13 @@ export function NotificationInbox({ userId }: { userId: string }) {
           writeSeen(all);
           setSeen(all);
         }}
-        className="relative flex h-10 w-10 items-center justify-center rounded-md text-text-secondary hover:bg-surface-muted hover:text-text-primary"
+        className="relative flex h-11 w-11 items-center justify-center rounded-md text-text-secondary hover:bg-surface-muted hover:text-text-primary"
       >
-        <Bell size={18} />
+        <Bell size={18} aria-hidden />
+        {/* Name = label + visible badge text (WCAG 2.5.3 label-in-name). */}
+        <span className="sr-only">{t('inbox.label')}</span>
         {unseen > 0 ? (
-          <span className="hp-toast-in absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-semibold text-on-accent">
+          <span className="hp-toast-in absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-semibold text-text-primary">
             {unseen > 9 ? '9+' : unseen}
           </span>
         ) : null}

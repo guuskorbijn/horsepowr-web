@@ -12,11 +12,11 @@
   --app: #f4f7f6;          /* app background — same as the phone app */
   --surface: #ffffff;       /* cards */
   --surface-muted: #e6eceb; /* muted panels / hover */
-  --surface-sunken: #f2f5f4;
+  --surface-sunken: #f4f7f6;
 
   /* Text */
   --text-primary: #15252b;
-  --text-secondary: #5c706e;
+  --text-secondary: #566865; /* AA 4.5:1 also on muted chips and tinted cells */
   --text-tertiary: #627471; /* AA on white and on --app (phone app D-decision) */
   --text-inverse: #ffffff;
 
@@ -28,7 +28,7 @@
 
   /* Accent — 10% coral, one element per screen */
   --accent: #ff7a59;
-  --on-accent: #ffffff;
+  --on-accent: #15252b;
 
   /* Lines */
   --line: #e6eceb;
