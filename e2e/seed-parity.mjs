@@ -3,16 +3,17 @@
 // items (incl. a weekly series), health records and four role accounts.
 // Every name is synthetic. Refuses any non-local Supabase URL.
 //
-//   node e2e/seed-parity.mjs            (reads keys from `supabase status` in ../horsepowr)
+//   node e2e/seed-parity.mjs            (reads URL + keys from `supabase status` in $MOBILE_REPO, default ../horsepowr)
 import { createClient } from '@supabase/supabase-js';
 import { execSync } from 'node:child_process';
 
-const API = 'http://127.0.0.1:54321';
-if (!/^http:\/\/(127\.0\.0\.1|localhost):/.test(API)) throw new Error('refusing: not a local Supabase');
 const status = JSON.parse(
   execSync('supabase status -o json', { cwd: process.env.MOBILE_REPO ?? '../horsepowr', stdio: ['ignore', 'pipe', 'ignore'] }).toString(),
 );
 if (!String(status.API_URL).startsWith('http://127.0.0.1')) throw new Error('refusing: supabase status is not local');
+// The instance MOBILE_REPO points at (a worktree may run its own on other ports).
+const API = String(status.API_URL);
+if (!/^http:\/\/(127\.0\.0\.1|localhost):/.test(API)) throw new Error('refusing: not a local Supabase');
 const admin = createClient(API, status.SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
 
 export const PASSWORD = 'Parity-local-only-1';
