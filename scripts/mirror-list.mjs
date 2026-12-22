@@ -47,4 +47,7 @@ export const MIRROR = [
   ['src/types/stableNote.ts', 'src/types/stableNote.ts'],
   ['src/services/horse/horseVisibility.ts', 'src/services/horse/horseVisibility.ts'],
   ['src/services/report/horseCalendar.ts', 'src/services/report/horseCalendar.ts'],
+  ['src/services/stableNotes/stableNoteRules.ts', 'src/services/stableNotes/stableNoteRules.ts'],
+  ['src/types/invitation.ts', 'src/types/invitation.ts'],
+  ['src/services/invitations/inviteRules.ts', 'src/services/invitations/inviteRules.ts'],
 ];
