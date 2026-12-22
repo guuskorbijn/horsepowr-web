@@ -24,7 +24,7 @@ export type Responder = (calls: Call[]) => FakeResult;
 
 const METHODS = [
   'select', 'eq', 'is', 'lt', 'gt', 'gte', 'lte', 'or', 'not', 'in', 'order',
-  'range', 'limit', 'maybeSingle', 'single', 'insert', 'upsert',
+  'range', 'limit', 'maybeSingle', 'single', 'insert', 'upsert', 'update',
 ] as const;
 
 export function fakeSupa(respond: Responder): { supa: Supa; queries: Call[][] } {

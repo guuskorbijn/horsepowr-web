@@ -2,22 +2,11 @@
 
 import { useEffect, useRef } from 'react';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import type { StyleSpecification } from 'maplibre-gl';
 import type { RoutePoint } from '@/types/view';
+import { mapStyleFromEnv } from '@/lib/mapTiles';
 
-/** Free, keyless OSM raster tiles — no Mapbox, no vendor lock. */
-const OSM_STYLE: StyleSpecification = {
-  version: 8,
-  sources: {
-    osm: {
-      type: 'raster',
-      tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
-      tileSize: 256,
-      attribution: '© OpenStreetMap contributors',
-    },
-  },
-  layers: [{ id: 'osm', type: 'raster', source: 'osm' }],
-};
+/** Tiles from NEXT_PUBLIC_MAP_TILE_* when set; otherwise the keyless OSM tiles. */
+const MAP_STYLE = mapStyleFromEnv();
 
 export function RouteMap({ route }: { route: RoutePoint[] }) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -36,7 +25,7 @@ export function RouteMap({ route }: { route: RoutePoint[] }) {
 
       const map = new maplibre.Map({
         container,
-        style: OSM_STYLE,
+        style: MAP_STYLE,
         attributionControl: { compact: true },
         interactive: true,
         // Keep the GL buffer so the canvas isn't blank when printed to PDF (W18).

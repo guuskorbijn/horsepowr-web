@@ -16,6 +16,7 @@ type LoadResult =
       horses: HorseRow[];
       locations: LocationRow[];
       canManage: boolean;
+      isOwner: boolean;
       user: { name: string; email: string; role: UserRole };
     }
   | { status: 'no-org' }
@@ -36,6 +37,7 @@ async function load(): Promise<LoadResult> {
       horses,
       locations,
       canManage: ctx.capabilities.canManage,
+      isOwner: ctx.capabilities.isOwner,
       user: { name: ctx.profile.name ?? ctx.email, email: ctx.email, role: ctx.role },
     };
   } catch {
@@ -48,11 +50,22 @@ export default async function HorsesPage() {
 
   return (
     <>
-      <PageHeader title={t('horses.manageTitle')} description={t('horses.manageDescription')} />
+      <PageHeader
+        title={t('horses.manageTitle')}
+        description={
+          result.status === 'ok' && result.isOwner ? t('roles.ownerNote') : t('horses.manageDescription')
+        }
+      />
       {result.status === 'error' ? (
         <ErrorState description={t('horses.errorLoad')} />
       ) : result.status === 'no-org' ? (
         <EmptyState icon={<HorseIcon size={28} />} title={t('horses.noOrg')} />
+      ) : result.isOwner && result.horses.length === 0 ? (
+        <EmptyState
+          icon={<HorseIcon size={28} />}
+          title={t('roles.ownerNoHorsesTitle')}
+          description={t('roles.ownerNoHorsesDescription')}
+        />
       ) : (
         <ManagementView
           orgId={result.orgId}

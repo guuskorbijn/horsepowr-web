@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { CalendarEventStatus, CalendarEventType } from '@/types/calendar';
+import { NOT_DONE_REASONS, type CalendarEventStatus, type CalendarEventType } from '@/types/calendar';
 import type { CalendarEventOverrideRow, CalendarEventRow } from '@/types/db';
 
 /**
@@ -28,8 +28,19 @@ const EVENT_TYPES = [
 const EVENT_STATUSES = [
   'planned',
   'done',
+  'not_done',
   'cancelled',
 ] as const satisfies readonly CalendarEventStatus[];
+
+/** Equicty parity columns (20261209000001..06): optional, absent on an older target. */
+const equictyEventFields = {
+  assignee_person_id: z.string().nullable().optional(),
+  activity_type_id: z.string().nullable().optional(),
+  not_done_reason: z.enum(NOT_DONE_REASONS).nullable().optional(),
+  not_done_note: z.string().nullable().optional(),
+  source: z.enum(['app', 'equicty']).optional(),
+  external_hash: z.string().nullable().optional(),
+};
 
 /** A timestamptz as PostgREST serialises it ('…+00:00' or '…Z'). */
 const instant = z
@@ -61,6 +72,7 @@ export const calendarEventRowSchema = z.object({
   updated_at: instant,
   updated_by: z.string().nullable().optional(),
   deleted_at: instant.nullable(),
+  ...equictyEventFields,
 });
 
 export const calendarEventOverrideRowSchema = z.object({
@@ -77,7 +89,11 @@ export const calendarEventOverrideRowSchema = z.object({
   targets: z.unknown(),
   created_at: instant,
   updated_at: instant,
+  updated_by: z.string().nullable().optional(),
   deleted_at: instant.nullable(),
+  assignee_person_id: equictyEventFields.assignee_person_id,
+  not_done_reason: equictyEventFields.not_done_reason,
+  not_done_note: equictyEventFields.not_done_note,
 });
 
 // Compile-time guard: the schemas and the hand-written row types must agree.

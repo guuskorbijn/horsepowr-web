@@ -42,6 +42,16 @@ export interface HorseInput {
   weight_kg?: number | null;
   chip_number?: string | null;
   photo_url?: string | null;
+  // Master data (20261209000005): registration and pedigree.
+  registered_name?: string | null;
+  fei_id?: string | null;
+  colour?: string | null;
+  studbook?: string | null;
+  studbook_number?: string | null;
+  ueln?: string | null;
+  sire?: string | null;
+  dam?: string | null;
+  dam_sire?: string | null;
 }
 
 /** Creates a horse under RLS (trainer write only). Returns the new row. */

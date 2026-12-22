@@ -1,6 +1,6 @@
 /**
  * MIRRORED FROM THE MOBILE REPO — do not edit here.
- * Vendored from the mobile repo, commit 3166118, do not edit here.
+ * Vendored from the mobile repo, commit f845dac, do not edit here.
  *
  * Source: horsepowr/src/types/calendar.ts
  *
@@ -45,15 +45,46 @@ export const CALENDAR_EVENT_TYPES: readonly CalendarEventType[] = [
   'other',
 ] as const;
 
-export type CalendarEventStatus = 'planned' | 'done' | 'cancelled';
+/** 'not_done' (20261209000003): planned, the day passed, it did not happen. */
+export type CalendarEventStatus = 'planned' | 'done' | 'not_done' | 'cancelled';
 
 export const CALENDAR_EVENT_STATUSES: readonly CalendarEventStatus[] = [
   'planned',
   'done',
+  'not_done',
   'cancelled',
 ] as const;
 
-export interface CalendarEvent {
+/** Why a planned item was not carried out. Only valid with status 'not_done'. */
+export const NOT_DONE_REASONS = [
+  'soundness',
+  'ground',
+  'weather',
+  'rider',
+  'horse_unwell',
+  'other',
+] as const;
+export type NotDoneReason = (typeof NOT_DONE_REASONS)[number];
+
+/** Where a row came from (20261209000006). Absent on rows created before it. */
+export type RecordSource = 'app' | 'equicty';
+
+/**
+ * Columns added for Equicty parity (20261209000003/6). Optional on the type
+ * because events persisted in a device's local mirror before this release do
+ * not carry them; readers treat `undefined` exactly like `null`.
+ */
+interface CalendarEquictyFields {
+  not_done_reason?: NotDoneReason | null;
+  /** Free text next to the reason, max 500 chars. */
+  not_done_note?: string | null;
+  /** The org's own activity label (activity_types), next to `type`. */
+  activity_type_id?: string | null;
+  /** A person without an account (people), next to `assignee_id`. */
+  assignee_person_id?: string | null;
+}
+
+export interface CalendarEvent extends CalendarEquictyFields {
   /** Client-generated uuid — the idempotency key for offline creates. */
   id: string;
   org_id: string;
@@ -93,13 +124,18 @@ export interface CalendarEvent {
   updated_by?: string | null;
   /** Soft-delete tombstone. Monotonic: the DB refuses to clear it. */
   deleted_at: string | null;
+  /** Provenance; set once at creation, never pushed as an edit. */
+  source?: RecordSource;
+  /** sha256 of the imported source row (import dedupe); null for app rows. */
+  external_hash?: string | null;
 }
 
 /**
  * A per-occurrence deviation from a recurring master, keyed by the occurrence's
  * ORIGINAL start. Null fields mean "inherit from the master".
  */
-export interface CalendarEventOverride {
+export interface CalendarEventOverride
+  extends Pick<CalendarEquictyFields, 'not_done_reason' | 'not_done_note' | 'assignee_person_id'> {
   id: string;
   event_id: string;
   /** The UTC instant this occurrence was expanded at, before any move. */
@@ -154,7 +190,11 @@ export interface EventOccurrence {
   timezone: string;
   location_id: string | null;
   assignee_id: string | null;
+  /** Person without an account. Optional like on CalendarEvent; always set by occurrenceQuery. */
+  assignee_person_id?: string | null;
+  activity_type_id?: string | null;
   status: CalendarEventStatus;
+  not_done_reason?: NotDoneReason | null;
   targets: TrainingTargets | null;
 }
 
@@ -180,6 +220,10 @@ export const SYNCABLE_EVENT_FIELDS = [
   'targets',
   'training_type',
   'recurrence_rule',
+  'not_done_reason',
+  'not_done_note',
+  'activity_type_id',
+  'assignee_person_id',
   'deleted_at',
 ] as const;
 
@@ -194,6 +238,9 @@ export const SYNCABLE_OVERRIDE_FIELDS = [
   'assignee_id',
   'status',
   'targets',
+  'not_done_reason',
+  'not_done_note',
+  'assignee_person_id',
   'deleted_at',
 ] as const;
 

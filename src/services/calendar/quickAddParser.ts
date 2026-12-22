@@ -1,6 +1,6 @@
 /**
  * MIRRORED FROM THE MOBILE REPO — do not edit here.
- * Vendored from the mobile repo, commit 16f41a2, do not edit here.
+ * Vendored from the mobile repo, commit f845dac, do not edit here.
  *
  * Source: horsepowr/src/services/calendar/quickAddParser.ts
  *
