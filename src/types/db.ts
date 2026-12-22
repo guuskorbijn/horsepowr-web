@@ -1,5 +1,6 @@
 import type { CalendarEventStatus, CalendarEventType, NotDoneReason } from '@/types/calendar';
 import type { UserRole } from '@/types/user';
+import type { PlanDeviation, ReplacedBy } from '@/types/session';
 import type { HealthRecordKind, MedicationRoute, SoundnessLeg, SoundnessStatus } from '@/types/health';
 import { CONTACT_ROLES, type ContactRole } from '@/types/health';
 /**
@@ -130,6 +131,11 @@ export type SessionRow = {
    */
   planned_occurrence_start?: string | null;
   planned_targets_snapshot?: unknown;
+  /** v0.3 F8 (20261210000003): compared to the plan; planned sessions only. */
+  plan_deviation?: PlanDeviation | null;
+  replaced_by?: ReplacedBy | null;
+  deviation_reason?: NotDoneReason | null;
+  deviation_note?: string | null;
   /**
    * Provenance (20261126000001_sessions_source.sql, applied). Optional
    * because rows read through older selects omit them.

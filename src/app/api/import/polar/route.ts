@@ -30,6 +30,8 @@ export const runtime = 'nodejs';
 export async function POST(request: NextRequest): Promise<NextResponse> {
   const gate = await requireImporter();
   if (!gate.ok) return gate.response;
+  // Filing or dismissing updates polar_inbox, which RLS allows trainers only.
+  if (!gate.ctx.capabilities.canManage) return importErrorResponse('not-allowed');
   try {
     const body = (await request.json()) as { inboxId?: unknown; horseId?: unknown; dismiss?: unknown };
     if (typeof body.inboxId !== 'string') return importErrorResponse('empty');
