@@ -1,27 +1,19 @@
-import Link from 'next/link';
 import { getServerT } from '@/i18n/server';
-import { cn } from '@/lib/cn';
+import { SegmentedNav } from '@/components/ui/Segmented';
 
-/** Board / People switch under the planning header. */
+/** Board / People switch under the planning header — the shared segmented control (UI Wave 1). */
 export async function PlanningTabs({ active, week }: { active: 'board' | 'people'; week: string | null }) {
   const t = await getServerT();
   const suffix = week ? `?week=${week}` : '';
-  const tab = (key: 'board' | 'people', href: string, label: string) => (
-    <Link
-      href={`${href}${suffix}`}
-      aria-current={active === key ? 'page' : undefined}
-      className={cn(
-        'rounded-md px-3 py-1.5 text-[13px] font-medium',
-        active === key ? 'bg-surface-muted text-text-primary' : 'text-text-secondary hover:text-text-primary',
-      )}
-    >
-      {label}
-    </Link>
-  );
   return (
-    <nav className="mb-4 flex gap-1" aria-label={t('planning.title')}>
-      {tab('board', '/planning', t('planning.tabBoard'))}
-      {tab('people', '/planning/people', t('planning.tabPeople'))}
-    </nav>
+    <SegmentedNav
+      className="mb-4"
+      label={t('planning.title')}
+      value={active}
+      options={[
+        { value: 'board', label: t('planning.tabBoard'), href: `/planning${suffix}` },
+        { value: 'people', label: t('planning.tabPeople'), href: `/planning/people${suffix}` },
+      ]}
+    />
   );
 }

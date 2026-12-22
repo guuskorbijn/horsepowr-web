@@ -1,6 +1,6 @@
 /**
  * MIRRORED FROM THE MOBILE REPO — do not edit here.
- * Vendored from the mobile repo, commit f845dac, do not edit here.
+ * Vendored from the mobile repo, commit 2b54c69, do not edit here.
  *
  * Source: horsepowr/src/types/horse.ts
  *
@@ -30,6 +30,12 @@ export interface Horse {
   discipline: Discipline | null;
   photo_url: string | null;
   active: boolean;
+  /**
+   * Set when archived (stopped training for good; implies !active). Inactive
+   * without archivedAt = temporarily out of work (rehab). Optional for horses
+   * cached before 20261223000000. See services/horse/horseVisibility.ts.
+   */
+  archivedAt?: string | null;
   location_id: string | null;
   maxHr: number;
   // Richer data model (Block C). All nullable — age is DERIVED from dateOfBirth

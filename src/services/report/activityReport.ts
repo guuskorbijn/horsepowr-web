@@ -1,6 +1,6 @@
 /**
  * MIRRORED FROM THE MOBILE REPO — do not edit here.
- * Vendored from the mobile repo, commit f845dac, do not edit here.
+ * Vendored from the mobile repo, commit 2b54c69, do not edit here.
  *
  * Source: horsepowr/src/services/report/activityReport.ts
  *
@@ -63,7 +63,20 @@ export interface ReportRow {
   reason: string | null;
   /** Free text: notes, medication details. */
   details: string | null;
+  /** What a tap opens (F25 horse calendar). */
+  ref: ReportRowRef;
+  /**
+   * Colour category: `agenda:<kind>` (training|competition|health|other) or
+   * `care:<health kind>`; the activity type's own colour wins when set.
+   */
+  category: string;
+  /** '#RRGGBB' from the activity type, or null. */
+  colour: string | null;
 }
+
+export type ReportRowRef =
+  | { kind: 'event'; eventId: string; originalStart: string | null }
+  | { kind: 'health'; recordId: string };
 
 export interface ReportInput {
   filters: ReportFilters;
@@ -94,6 +107,7 @@ export function buildActivityReport(input: ReportInput): ActivityReport {
   const personName = new Map(input.people.map((p) => [p.id, p.display_name]));
   const contactName = new Map(input.contacts.map((c) => [c.id, c.name]));
   const typeName = new Map(input.activityTypes.map((t) => [t.id, t.name]));
+  const typeByIdFull = new Map(input.activityTypes.map((t) => [t.id, t]));
   const inRange = (day: string): boolean => day >= filters.fromKey && day <= filters.toKey;
   const horseOk = (id: string | null): id is string =>
     id !== null && horseName.has(id) && (filters.horseIds === null || filters.horseIds.has(id));
@@ -102,9 +116,11 @@ export function buildActivityReport(input: ReportInput): ActivityReport {
 
   for (const o of input.occurrences) {
     if (!horseOk(o.horse_id)) continue;
-    const kind = kindForEventType(o.type);
+    const activityType = o.activity_type_id ? typeByIdFull.get(o.activity_type_id) : undefined;
     // Health-type agenda items (vet/farrier visits) belong to the health half.
-    const half: ReportKind = kind === 'health' ? 'health' : 'training';
+    const half: ReportKind = kindForEventType(o.type) === 'health' ? 'health' : 'training';
+    // The colour category follows the label the stable chose, when there is one.
+    const kind = activityType?.kind ?? kindForEventType(o.type);
     if (filters.kind !== 'all' && filters.kind !== half) continue;
     if (!statusAllowed(o.status, filters.statuses)) continue;
     const dayKey = civilDayKey(utcToZonedCivil(o.starts_at, o.timezone));
@@ -122,6 +138,9 @@ export function buildActivityReport(input: ReportInput): ActivityReport {
       status: o.status,
       reason: o.not_done_reason ? label(`planning.notDone.reason.${o.not_done_reason}`) : null,
       details: o.notes,
+      ref: { kind: 'event', eventId: o.event_id, originalStart: o.original_start },
+      category: `agenda:${kind}`,
+      colour: activityType?.colour ?? null,
     });
   }
 
@@ -148,6 +167,9 @@ export function buildActivityReport(input: ReportInput): ActivityReport {
         status,
         reason: null,
         details: [medication || null, r.body].filter(Boolean).join(' — ') || null,
+        ref: { kind: 'health', recordId: r.id },
+        category: `care:${r.kind}`,
+        colour: null,
       });
     }
   }

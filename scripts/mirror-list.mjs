@@ -43,4 +43,8 @@ export const MIRROR = [
   ['src/constants/documents.ts', 'src/constants/documents.ts'],
   ['src/services/session/planDeviation.ts', 'src/services/session/planDeviation.ts'],
   ['src/services/calendar/defaultTimeZone.ts', 'src/services/calendar/defaultTimeZone.ts'],
+  // Requirements v0.5: F25 horse calendar + stable note, horse archive.
+  ['src/types/stableNote.ts', 'src/types/stableNote.ts'],
+  ['src/services/horse/horseVisibility.ts', 'src/services/horse/horseVisibility.ts'],
+  ['src/services/report/horseCalendar.ts', 'src/services/report/horseCalendar.ts'],
 ];

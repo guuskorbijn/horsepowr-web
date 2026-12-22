@@ -1,6 +1,6 @@
 /**
  * MIRRORED FROM THE MOBILE REPO — do not edit here.
- * Vendored from the mobile repo, commit f845dac, do not edit here.
+ * Vendored from the mobile repo, commit 2b54c69, do not edit here.
  *
  * Source: horsepowr/src/services/auth/permissions.ts
  *
@@ -44,4 +44,22 @@ export function isOwnerRole(role: MaybeRole): boolean {
 /** Accounts that can be assigned agenda items. */
 export function isAssignableRole(role: MaybeRole): boolean {
   return canDoDailyWork(role);
+}
+
+/**
+ * Which home the Today tab opens on. Derived from the questions above so a
+ * screen never compares role strings:
+ * - `stable`  — trainer: the whole day, unchanged (the reference screen)
+ * - `myDay`   — staff: their own rides and care first
+ * - `myHorses`— owner: only the horses linked to them
+ * - `health`  — vet (read-only, whole org): what is due or expired
+ */
+export type RoleHome = 'stable' | 'myDay' | 'myHorses' | 'health';
+
+export function roleHome(role: MaybeRole): RoleHome {
+  if (canManageStable(role)) return 'stable';
+  if (canDoDailyWork(role)) return 'myDay';
+  if (isOwnerRole(role)) return 'myHorses';
+  if (role === 'vet') return 'health';
+  return 'stable';
 }
