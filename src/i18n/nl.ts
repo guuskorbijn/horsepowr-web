@@ -777,6 +777,8 @@ export const nl = {
       dismiss: 'Geen rit',
       error: 'Deze rit kon niet worden opgeslagen. Probeer opnieuw.',
       footer: 'Beheer de koppeling in',
+      suggestions: 'Voorstel: {horses}',
+      source: { polar_coach: 'Polar-archief (Coach)', polar_export: 'Polar-archief (eigen export)' },
     },
   },
   import: {

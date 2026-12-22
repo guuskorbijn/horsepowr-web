@@ -5,7 +5,7 @@ import type { HorseRow } from '@/types/db';
 
 const horse = (id: string, active = true): HorseRow => ({
   id, org_id: 'org', location_id: null, name: id, discipline: null, photo_url: null, active, max_hr: 220,
-  date_of_birth: null, sex: null, breed: null, level: null, height_cm: null, weight_kg: null, chip_number: null,
+  date_of_birth: null, sex: null, breed: null, level: null, height_cm: null, weight_kg: null, chip_number: null, archived_at: null,
   created_at: '2026-01-01T00:00:00Z',
 });
 

@@ -62,7 +62,7 @@ function renderBoard(
       canEdit={canEdit}
       orgId="org-1"
       userId="user-1"
-      horses={[{ id: 'horse-1', org_id: 'org-1', location_id: null, name: 'Luna', discipline: null, photo_url: null, active: true, max_hr: 220, date_of_birth: null, sex: null, breed: null, level: null, height_cm: null, weight_kg: null, chip_number: null, created_at: NOW }]}
+      horses={[{ id: 'horse-1', org_id: 'org-1', location_id: null, name: 'Luna', discipline: null, photo_url: null, active: true, max_hr: 220, date_of_birth: null, sex: null, breed: null, level: null, height_cm: null, weight_kg: null, chip_number: null, archived_at: null, created_at: NOW }]}
       locations={[]}
       assignees={[]}
     />,

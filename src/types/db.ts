@@ -79,6 +79,8 @@ export type HorseRow = {
   discipline: string | null;
   photo_url: string | null;
   active: boolean;
+  /** 20261223000000: set when archived (stopped for good; implies !active). Null = not archived (maybe inactive/rehab). */
+  archived_at: string | null;
   max_hr: number;
   // Richer data model (Block C — 20260715000000_horse_richer_data.sql). All
   // nullable. Age is DERIVED from date_of_birth in the UI, never stored.
@@ -147,7 +149,10 @@ export type SessionSource =
   | 'import_gpx'
   | 'import_fit'
   | 'import_csv'
-  | 'polar_accesslink';
+  | 'polar_accesslink'
+  // Polar archive (20261222000000): Coach group export, rider's personal export.
+  | 'polar_coach'
+  | 'polar_export';
 
 export type MeasurementRow = {
   id: string;
@@ -320,18 +325,56 @@ export type HealthRecordRow = {
 export type PolarInboxRow = {
   id: string;
   org_id: string;
-  user_id: string;
+  /** Null for an archive ride (20261222000000): it has no account. */
+  user_id: string | null;
   polar_exercise_id: string;
   started_at: string;
   duration_sec: number | null;
   sport: string | null;
   has_hr: boolean;
-  tcx: string;
+  /** AccessLink rides only; an archive ride references `raw_path` instead. */
+  tcx: string | null;
   suggested_horse_id: string | null;
+  source: PolarInboxSource;
+  watch: string | null;
+  /** Up to 3 ranked suggestions (archive rides), with one reason line. */
+  suggested_horse_ids: string[];
+  suggestion_reason: string | null;
+  /** Private bucket 'polar-archive': <org>/<source>/<id>.<tcx|json>.gz */
+  raw_path: string | null;
   status: 'pending' | 'imported' | 'dismissed';
   session_id: string | null;
   created_at: string;
   updated_at: string;
+};
+
+export type PolarInboxSource = 'polar_accesslink' | 'polar_coach' | 'polar_export';
+
+/** `invitations` (20260701000000 + contact_id 20261210000002). The id is the code the invitee pastes. */
+export type InvitationRow = {
+  id: string;
+  org_id: string;
+  email: string;
+  role: UserRole;
+  status: 'pending' | 'accepted' | 'revoked';
+  invited_by: string | null;
+  created_at: string;
+  accepted_at: string | null;
+  contact_id: string | null;
+};
+
+/** `stable_notes` (20261223000000, F25): one live note per org/scope/date; tombstoned, never deleted. */
+export type StableNoteRow = {
+  id: string;
+  org_id: string;
+  scope: 'day' | 'week';
+  date: string;
+  body: string;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+  updated_by: string | null;
+  deleted_at: string | null;
 };
 
 /** `training_templates` (20261127000001). */
@@ -427,6 +470,7 @@ export interface Database {
           HorseRow,
           | 'id' | 'created_at' | 'location_id' | 'discipline' | 'photo_url' | 'active' | 'max_hr'
           | 'date_of_birth' | 'sex' | 'breed' | 'level' | 'height_cm' | 'weight_kg' | 'chip_number'
+          | 'archived_at'
         >
       >;
       sessions: TableDef<
@@ -484,7 +528,8 @@ export interface Database {
         InsertOf<
           PolarInboxRow,
           'id' | 'duration_sec' | 'sport' | 'has_hr' | 'suggested_horse_id' | 'status'
-          | 'session_id' | 'created_at' | 'updated_at'
+          | 'session_id' | 'created_at' | 'updated_at' | 'tcx' | 'source' | 'watch'
+          | 'suggested_horse_ids' | 'suggestion_reason' | 'raw_path'
         >
       >;
       training_templates: TableDef<
@@ -500,6 +545,14 @@ export interface Database {
       horse_documents: TableDef<
         HorseDocumentRow,
         InsertOf<HorseDocumentRow, 'id' | 'created_at' | 'updated_at' | 'deleted_at' | 'source' | 'external_hash'>
+      >;
+      invitations: TableDef<
+        InvitationRow,
+        InsertOf<InvitationRow, 'id' | 'status' | 'invited_by' | 'created_at' | 'accepted_at' | 'contact_id'>
+      >;
+      stable_notes: TableDef<
+        StableNoteRow,
+        InsertOf<StableNoteRow, 'created_by' | 'created_at' | 'updated_at' | 'updated_by' | 'deleted_at'>
       >;
       session_gait_segments: TableDef<
         SessionGaitSegmentsRow,

@@ -782,6 +782,8 @@ export const en = {
       dismiss: 'Not a ride',
       error: 'Could not file this ride. Try again.',
       footer: 'Manage the link in',
+      suggestions: 'Suggested: {horses}',
+      source: { polar_coach: 'Polar archive (Coach)', polar_export: 'Polar archive (personal export)' },
     },
   },
   import: {
