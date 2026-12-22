@@ -8,6 +8,8 @@ import { queryOccurrences } from '@/services/calendar/occurrenceQuery';
 import { civilDayKey, parseCivilDayKey, startOfCivilWeek } from '@/services/time/civilDate';
 import { utcToZonedCivil } from '@/services/time/timezone';
 import { log } from '@/lib/log';
+import { listStableNotes } from '@/data/stableNoteRepository';
+import type { StableNoteRow } from '@/types/db';
 import { weekDays, weekReadRange, type BoardHorse } from './planningBoard';
 import type { CalendarEvent, EventOccurrence } from '@/types/calendar';
 import type { ActivityType, Person } from '@/types/people';
@@ -26,6 +28,8 @@ export interface PlanningPayload {
   events: CalendarEvent[];
   /** profile id → display name, for conflict notices and account assignees. */
   profileNames: Record<string, string>;
+  /** F25: the week's live day notes + its week note; null when unavailable. */
+  stableNotes: StableNoteRow[] | null;
 }
 
 /** The Monday of the week containing `dayKey` (or today) in `readerTimeZone`. */
@@ -54,7 +58,15 @@ export async function loadPlanningWeek(
     listActivityTypes(supa, request.orgId),
     listOrgProfiles(supa, request.orgId),
   ]);
-  const overrides = await listOverrides(supa, events.map((e) => e.id));
+  const days = weekDays(weekStartKey);
+  const [overrides, stableNotes] = await Promise.all([
+    listOverrides(supa, events.map((e) => e.id)),
+    // A note is an extra: the board never fails because notes cannot load.
+    listStableNotes(supa, request.orgId, weekStartKey, days[6]!).catch((err: unknown) => {
+      log.error('planning: stable notes unavailable', { error: err instanceof Error ? err.message : String(err) });
+      return null;
+    }),
+  ]);
   const expanded = queryOccurrences(events, overrides, { ...range, includeCancelled: true });
   if (expanded.truncatedEventIds.length > 0 || expanded.unparseableRuleEventIds.length > 0) {
     log.warn('planning: some series could not be fully expanded', {
@@ -65,7 +77,7 @@ export async function loadPlanningWeek(
 
   return {
     weekStartKey,
-    days: weekDays(weekStartKey),
+    days,
     todayKey: civilDayKey(utcToZonedCivil(request.nowIso, request.readerTimeZone)),
     horses: horses.map((h) => ({ id: h.id, name: h.name, location_id: h.location_id })),
     locations: locations.map((l) => ({ id: l.id, name: l.name, timezone: l.timezone ?? null })),
@@ -74,5 +86,6 @@ export async function loadPlanningWeek(
     occurrences: expanded.occurrences,
     events,
     profileNames: Object.fromEntries(profiles.map((p) => [p.id, p.name ?? p.email ?? ''])),
+    stableNotes,
   };
 }

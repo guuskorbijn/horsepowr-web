@@ -21,6 +21,8 @@ export interface ReportPayload {
   horses: Array<{ id: string; name: string }>;
   report: Pick<ActivityReport, 'totals' | 'horseCount'> & { rowCount: number };
   table: ReportTable;
+  /** The rows themselves (the F25 horse calendar draws them). */
+  rows: ActivityReport['rows'];
 }
 
 export async function loadActivityReport(
@@ -75,5 +77,6 @@ export async function loadActivityReport(
     horses: horseList,
     report: { totals: report.totals, horseCount: report.horseCount, rowCount: report.rows.length },
     table: reportTable(report, request.label, request.formatDay),
+    rows: report.rows,
   };
 }

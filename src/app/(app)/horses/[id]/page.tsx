@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowLeft, CalendarDays, FileText } from 'lucide-react';
+import { ArrowLeft, CalendarDays, CalendarRange, FileText } from 'lucide-react';
 import { HorseHeaderCard } from '@/components/horse/HorseHeaderCard';
 import { computeHorseGlance } from '@/services/horseGlance';
 import { EmptyState, ErrorState } from '@/components/ui/states';
@@ -127,6 +127,13 @@ export default async function HorseDetailPage({
             >
               <CalendarDays size={15} aria-hidden />
               {t('agenda.title')}
+            </Link>
+            <Link
+              href={`/horses/${horse.id}/calendar`}
+              className="inline-flex h-11 items-center gap-1.5 rounded-md border border-line-strong px-4 text-[13px] font-medium text-text-primary hover:bg-surface-muted"
+            >
+              <CalendarRange size={15} aria-hidden />
+              {t('horseCalendar.open')}
             </Link>
             {/* The record that leaves with the horse: sale, insurer, vet. */}
             <Link

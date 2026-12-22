@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { ChevronLeft, ChevronRight, Copy, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/FormControls';
+import { StableNotesPanel } from '@/components/planning/StableNotesPanel';
 import { useTranslation } from '@/i18n/LocaleProvider';
 import { usePersistentState } from '@/hooks/usePersistentState';
 import { getBrowserSupabase } from '@/lib/supabase/browser';
@@ -241,6 +242,17 @@ export function PlanningBoardScreen({
           </Button>
         ) : null}
       </div>
+
+      {payload.stableNotes !== null ? (
+        <StableNotesPanel
+          orgId={orgId}
+          days={payload.days}
+          todayKey={payload.todayKey}
+          notes={payload.stableNotes}
+          canEdit={canEdit}
+          names={payload.profileNames}
+        />
+      ) : null}
 
       <div className="grid grid-cols-2 gap-2 lg:grid-cols-4" aria-label={t('planning.filters')}>
         <Select aria-label={t('planning.filterLocation')} value={filters.locationId ?? ''} onChange={(e) => setFilter('locationId', e.target.value || null)}>

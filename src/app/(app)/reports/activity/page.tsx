@@ -6,6 +6,7 @@ import { Input, Field } from '@/components/ui/Input';
 import { Select } from '@/components/ui/FormControls';
 import { EmptyState, ErrorState } from '@/components/ui/states';
 import { ReportExportButtons } from '@/components/report/ReportExportButtons';
+import { ReportTableView } from '@/components/report/ReportTableView';
 import { getServerSupabase } from '@/lib/supabase/server';
 import { requireSessionContext } from '@/lib/session';
 import { getReaderTimeZone } from '@/lib/readerTimeZone.server';
@@ -155,31 +156,7 @@ export default async function ActivityReportPage({ searchParams }: { searchParam
                       .replace('{total}', String(payload.report.rowCount))}
                   </p>
                 ) : null}
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-[13px]" data-testid="report-table">
-                    <thead>
-                      <tr className="border-b border-line text-text-tertiary">
-                        {payload.table.columns.map((c) => (
-                          <th key={c} className="px-2 py-1.5 font-medium">
-                            {c}
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {/* Beyond the preview, rows are hidden on screen but printed, so the PDF is complete. */}
-                      {payload.table.rows.map((row, i) => (
-                        <tr key={i} className={`border-b border-line align-top${i >= PREVIEW_ROWS ? ' hidden print:table-row' : ''}`}>
-                          {row.map((cell, j) => (
-                            <td key={j} className="px-2 py-1.5 text-text-primary">
-                              {cell ?? ''}
-                            </td>
-                          ))}
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                <ReportTableView table={payload.table} previewRows={PREVIEW_ROWS} />
               </>
             )}
           </CardBody>
