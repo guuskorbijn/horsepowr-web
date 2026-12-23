@@ -1036,7 +1036,12 @@ export const nl = {
     offlineError: 'Je bent offline. Maak verbinding met internet om uitnodigingen te beheren.',
     actionError: 'Er is iets misgegaan. Probeer het opnieuw.',
     loadError: 'Uitnodigingen konden niet worden geladen. Probeer het opnieuw.',
-  },  horseCalendar: {
+    copyButton: 'Uitnodiging kopiëren',
+    copied: 'Gekopieerd',
+    duplicateError: 'Er staat al een uitnodiging open voor dit adres.',
+    emailError: 'Vul een geldig e-mailadres in.',
+  },
+  horseCalendar: {
     title: 'Kalender',
     open: 'Maand · jaar',
     month: 'Maand',
@@ -1065,7 +1070,8 @@ export const nl = {
       care_soundness_check: 'Kreupelheidscontrole',
       care_other: 'Overige zorg',
     },
-  },  stableNote: {
+  },
+  stableNote: {
     todayTitle: 'Stalnotitie vandaag',
     dayTitle: 'Notitie voor {day}',
     weekTitle: 'Notitie voor deze week',
@@ -1081,7 +1087,8 @@ export const nl = {
     saveError: 'De notitie kon niet worden opgeslagen.',
     conflict: 'Iemand anders schreef deze notitie eerst — die tekst blijft staan. Pas zo nodig opnieuw aan.',
     dismiss: 'OK',
-  },  deviation: {
+  },
+  deviation: {
     title: 'Vergeleken met de planning',
     notSet: 'Niet aangegeven',
     kind: { as_planned: 'Zoals gepland', adjusted: 'Aangepast', replaced: 'Vervangen' },
@@ -1091,4 +1098,8 @@ export const nl = {
     noteLabel: 'Notitie',
     notePlaceholder: 'Optionele notitie',
     save: 'Opslaan',
-  },} as const;
+    saved: 'Opgeslagen',
+    error: 'Opslaan mislukt. Probeer het opnieuw.',
+    planned: 'Deze sessie is gestart vanuit een gepland item.',
+  },
+} as const;

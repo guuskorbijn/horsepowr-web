@@ -2,6 +2,7 @@
 
 import type { DragEvent, MouseEvent } from 'react';
 import { cn } from '@/lib/cn';
+import { readableTextOn } from '@/lib/readableText';
 import { TYPE_ACCENT } from '@/services/calendar/eventTypeAccent';
 import type { BoardItem } from '@/services/planning/planningBoard';
 
@@ -45,13 +46,20 @@ export function BoardChip({
       data-status={item.status}
       className={cn(
         'tabular inline-flex h-7 min-w-9 items-center justify-center rounded-md border-2 px-1.5 text-[11px] font-semibold',
-        filled ? 'text-white' : 'text-text-primary',
-        item.status === 'not_done' && 'line-through opacity-60',
-        item.status === 'cancelled' && 'opacity-40',
+        !filled && 'text-text-primary',
+        // Text stays AA-readable (axe): not done is struck through with a
+        // dashed border; cancelled fades only its BORDER, never the text.
+        item.status === 'not_done' && 'border-dashed line-through',
+        item.status === 'cancelled' && 'border-dotted text-text-secondary',
         selected && 'ring-2 ring-primary ring-offset-1 ring-offset-surface',
         draggable && 'cursor-grab active:cursor-grabbing',
       )}
-      style={{ borderColor: colour, backgroundColor: filled ? colour : 'transparent' }}
+      style={{
+        // color-mix works for both hex activity colours and the var() accents.
+        borderColor: item.status === 'cancelled' ? `color-mix(in srgb, ${colour} 40%, transparent)` : colour,
+        backgroundColor: filled ? colour : 'transparent',
+        ...(filled ? { color: readableTextOn(colour) } : {}),
+      }}
     >
       {chipLetters(item)}
     </button>

@@ -150,6 +150,7 @@ function NoteEditor({
           <Button
             size="sm"
             variant="secondary"
+            aria-label={`${note ? t('stableNote.edit') : t('stableNote.add')}: ${title}`}
             onClick={() => {
               setDraft(note?.body ?? '');
               setEditing(true);

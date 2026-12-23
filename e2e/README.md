@@ -29,3 +29,22 @@ To test a **real** Polar export, replace the two generated files with the
 exports (same names) and re-run step 5. Results of the first run, 2026-10-28:
 20/21 checks pass; the failing one is the known UTC-time bug on the session
 page (see PRODUCTION_READINESS.md in the mobile repo).
+
+## Go-live release run (`golive.e2e.mjs`)
+
+Against a local stack with **every app migration** (incl. 20261223000000),
+from the app repo/worktree in `MOBILE_REPO`:
+
+```bash
+export MOBILE_REPO=../horsepowr
+node e2e/seed-parity.mjs && node e2e/seed-golive.mjs
+npx next build && npx next start -p 3100 &      # NEXT_PUBLIC_SUPABASE_* = the local stack
+node e2e/golive.e2e.mjs                          # or one step: routes|notes|calendar|archive|invites|deviation|inbox
+```
+
+Every route × trainer/staff/owner/vet: no 5xx, no console errors, axe 0
+serious/critical, owner/vet without Add/Edit/Invite/Import. Then F25 stable
+note + horse calendar, archive, invites, plan deviation and assigning one
+Polar archive ride (session with the importer's id + measurements). The only
+excused console error is the polar-accesslink Edge Function (503 locally: the
+stack runs without the edge runtime). First run 2026-12-23: 29/29.

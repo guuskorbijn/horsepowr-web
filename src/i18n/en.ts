@@ -1041,7 +1041,12 @@ export const en = {
     offlineError: 'You are offline. Connect to the internet to manage invitations.',
     actionError: 'Something went wrong. Please try again.',
     loadError: 'Could not load invitations. Please try again.',
-  },  horseCalendar: {
+    copyButton: 'Copy invitation',
+    copied: 'Copied',
+    duplicateError: 'An invitation for this address is already pending.',
+    emailError: 'Enter a valid email address.',
+  },
+  horseCalendar: {
     title: 'Calendar',
     open: 'Month · year',
     month: 'Month',
@@ -1070,7 +1075,8 @@ export const en = {
       care_soundness_check: 'Soundness check',
       care_other: 'Other care',
     },
-  },  stableNote: {
+  },
+  stableNote: {
     todayTitle: 'Stable note today',
     dayTitle: 'Note for {day}',
     weekTitle: 'Note for this week',
@@ -1086,7 +1092,8 @@ export const en = {
     saveError: 'The note could not be saved.',
     conflict: 'Someone else wrote this note first — their text is kept. Edit again if needed.',
     dismiss: 'OK',
-  },  deviation: {
+  },
+  deviation: {
     title: 'Compared to plan',
     notSet: 'Not stated',
     kind: { as_planned: 'As planned', adjusted: 'Adjusted', replaced: 'Replaced' },
@@ -1096,4 +1103,8 @@ export const en = {
     noteLabel: 'Note',
     notePlaceholder: 'Optional note',
     save: 'Save',
-  },} as const;
+    saved: 'Saved',
+    error: 'Could not save. Try again.',
+    planned: 'This session was started from a planned item.',
+  },
+} as const;

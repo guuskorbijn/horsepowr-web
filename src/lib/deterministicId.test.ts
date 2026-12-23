@@ -23,3 +23,15 @@ describe('deterministic ids', () => {
     expect(a).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
   });
 });
+
+describe('Polar archive ids match the app importer', () => {
+  // Expected values computed with horsepowr scripts/import/polar-archive/ids.ts
+  // (sessionIdFor / measurementIdFor) at app main 006d8a1.
+  it('session and measurement ids', async () => {
+    const { archiveSessionId, archiveMeasurementId } = await import('@/lib/deterministicId');
+    const s = archiveSessionId('0a11ce00-0000-4000-8000-000000000001', 'polar_coach', 'e2e-coach-0001');
+    expect(s).toBe('3629afcf-bf19-5b41-a1f3-25427821f79c');
+    expect(archiveMeasurementId(s, 'hr', 0)).toBe('d72fdffc-86e5-521f-8734-86a403f05ccc');
+    expect(archiveMeasurementId(s, 'gps', 7)).toBe('c5b0f1dc-2628-5c32-aeae-724b7a1dd92c');
+  });
+});
