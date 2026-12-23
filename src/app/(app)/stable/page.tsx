@@ -41,7 +41,7 @@ async function load(anchorDayKey: string | null): Promise<LoadResult> {
       readerTimeZone: reader.timeZone,
       nowIso,
     });
-    const horses = await listHorses(supa, ctx.org.id);
+    const horses = await listHorses(supa, ctx.org.id, { excludeArchived: true });
 
     const [events, sessions] = await Promise.all([
       listEventsInWindow(supa, {

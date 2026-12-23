@@ -70,7 +70,7 @@ export function QuickSwitcher() {
   useEffect(() => {
     if (!open || horses !== null || !org) return;
     let cancelled = false;
-    listHorses(getBrowserSupabase(), org.id)
+    listHorses(getBrowserSupabase(), org.id, { excludeArchived: true })
       .then((rows) => {
         if (!cancelled) setHorses(rows);
       })

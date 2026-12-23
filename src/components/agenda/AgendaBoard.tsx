@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { CalendarDays, Plus } from 'lucide-react';
 import { EmptyState } from '@/components/ui/states';
 import { Button } from '@/components/ui/Button';
+import { plannableHorses } from '@/services/horse/horseVisibility';
 import { useTranslation } from '@/i18n/LocaleProvider';
 import {
   type Agenda,
@@ -732,7 +733,7 @@ export function AgendaBoard({
       {canEdit ? (
         <AgendaComposer
           todayKey={todayKey}
-          horses={horses.map((h) => ({ id: h.id, name: h.name }))}
+          horses={plannableHorses(horses.map((h) => ({ id: h.id, name: h.name, active: h.active, archivedAt: h.archived_at })))}
           templates={templates}
           onQuickAdd={(q) => openPrefilled(q.dayKey ?? todayKey, (base) => applyQuickAdd(base, q))}
           onTemplate={(tpl) => openPrefilled(todayKey, (base) => applyTemplate(base, tpl))}

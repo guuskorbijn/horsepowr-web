@@ -266,7 +266,13 @@ export function HorseFormDialog({
             onChange={(e) => setMaxHr(e.target.value)}
           />
         </Field>
-        <Toggle label={t('horses.form.activeLabel')} checked={active} onChange={setActive} />
+        {/* An archived horse is inactive by rule (CHECK horses_archived_inactive): unarchive first. */}
+        <Toggle
+          label={t('horses.form.activeLabel')}
+          checked={active}
+          onChange={setActive}
+          disabled={Boolean(existing?.archived_at)}
+        />
 
         {error ? (
           <p className="rounded-md bg-[var(--pill-warning-bg)] px-3 py-2 text-[13px] text-[var(--pill-warning-text)]">

@@ -5,6 +5,8 @@ import { unwrap, unwrapMaybe } from '@/data/errors';
 export interface ListHorsesOptions {
   locationId?: string | null;
   activeOnly?: boolean;
+  /** Leave out archived horses (v0.5: stopped training for good). */
+  excludeArchived?: boolean;
 }
 
 /** Lists horses in an org (RLS-scoped), optionally filtered by location/active. */
@@ -16,6 +18,7 @@ export async function listHorses(
   let query = supa.from('horses').select('*').eq('org_id', orgId);
   if (options.locationId) query = query.eq('location_id', options.locationId);
   if (options.activeOnly) query = query.eq('active', true);
+  if (options.excludeArchived) query = query.is('archived_at', null);
   query = query.order('name', { ascending: true });
   return unwrap(await query, 'listHorses');
 }
@@ -74,5 +77,31 @@ export async function updateHorse(
   );
   const updated = rows[0];
   if (!updated) throw new Error('Could not save the horse. You may not have edit access.');
+  return updated;
+}
+
+/**
+ * v0.5: archive = stopped training for good. Archived implies inactive (DB
+ * CHECK horses_archived_inactive); inactive (rehab) does NOT imply archived.
+ * An explicit trainer action (RLS horses_update), never derived from `active`.
+ */
+export async function archiveHorse(supa: Supa, id: string, nowIso: string = new Date().toISOString()): Promise<HorseRow> {
+  return updateHorseRow(supa, id, { active: false, archived_at: nowIso }, 'archiveHorse');
+}
+
+/** Unarchive: clears archived_at; `activate` chooses back in work or still inactive. */
+export async function unarchiveHorse(supa: Supa, id: string, activate: boolean): Promise<HorseRow> {
+  return updateHorseRow(supa, id, { archived_at: null, active: activate }, 'unarchiveHorse');
+}
+
+async function updateHorseRow(
+  supa: Supa,
+  id: string,
+  patch: { active: boolean; archived_at: string | null },
+  context: string,
+): Promise<HorseRow> {
+  const rows = unwrap(await supa.from('horses').update(patch).eq('id', id).select('*'), context);
+  const updated = rows[0];
+  if (!updated) throw new Error(`${context}: no row updated (no edit access?)`);
   return updated;
 }

@@ -7,6 +7,7 @@ import { requireSessionContext } from '@/lib/session';
 import { listHorses } from '@/data/horseRepository';
 import { listLocations } from '@/data/orgRepository';
 import { getServerT } from '@/i18n/server';
+import { loadTeam, type TeamData } from '@/services/team/teamLoader';
 import type { HorseRow, LocationRow, UserRole } from '@/types/db';
 
 type LoadResult =
@@ -18,6 +19,9 @@ type LoadResult =
       canManage: boolean;
       isOwner: boolean;
       user: { name: string; email: string; role: UserRole };
+      userId: string;
+      /** Trainer only; null otherwise or when it cannot load. */
+      team: TeamData | null;
     }
   | { status: 'no-org' }
   | { status: 'error' };
@@ -27,9 +31,10 @@ async function load(): Promise<LoadResult> {
   if (!ctx.org) return { status: 'no-org' };
   try {
     const supa = await getServerSupabase();
-    const [horses, locations] = await Promise.all([
+    const [horses, locations, team] = await Promise.all([
       listHorses(supa, ctx.org.id),
       listLocations(supa, ctx.org.id),
+      ctx.capabilities.canManage ? loadTeam(supa, ctx.org.id) : Promise.resolve(null),
     ]);
     return {
       status: 'ok',
@@ -39,6 +44,8 @@ async function load(): Promise<LoadResult> {
       canManage: ctx.capabilities.canManage,
       isOwner: ctx.capabilities.isOwner,
       user: { name: ctx.profile.name ?? ctx.email, email: ctx.email, role: ctx.role },
+      userId: ctx.userId,
+      team,
     };
   } catch {
     return { status: 'error' };
@@ -73,6 +80,8 @@ export default async function HorsesPage() {
           initialLocations={result.locations}
           canManage={result.canManage}
           currentUser={result.user}
+          userId={result.userId}
+          team={result.team}
         />
       )}
     </>
