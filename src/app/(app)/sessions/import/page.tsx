@@ -16,13 +16,15 @@ type LoadResult =
   | {
       status: 'ok';
       horses: Array<{ id: string; name: string; maxHr: number }>;
+      /** The inbox may file onto an archived horse (archive rides are history). */
+      inboxHorses: Array<{ id: string; name: string }>;
       inbox: PolarInboxItem[];
       people: Array<{ id: string; label: string }>;
     }
   | { status: 'read-only' }
   | { status: 'error' };
 
-async function load(): Promise<LoadResult> {
+async function load(archivedLabel: string): Promise<LoadResult> {
   const ctx = await requireSessionContext();
   if (!ctx.org || !ctx.capabilities.canImport) return { status: 'read-only' };
   try {
@@ -30,7 +32,8 @@ async function load(): Promise<LoadResult> {
     const [horses, inbox, profiles] = await Promise.all([
       listHorses(supa, ctx.org.id),
       // The Polar inbox is an extra, never a reason the file import fails.
-      listPendingInbox(supa).catch((err: unknown) => {
+      // Filing a ride from it updates polar_inbox: trainer-only (RLS).
+      (ctx.capabilities.canManage ? listPendingInbox(supa) : Promise.resolve([] as PolarInboxItem[])).catch((err: unknown) => {
         log.error('import: polar inbox unavailable', { error: err instanceof Error ? err.message : String(err) });
         return [] as PolarInboxItem[];
       }),
@@ -38,7 +41,12 @@ async function load(): Promise<LoadResult> {
     ]);
     return {
       status: 'ok',
-      horses: horses.map((h) => ({ id: h.id, name: h.name, maxHr: h.max_hr })),
+      horses: horses
+        .filter((h) => h.archived_at === null)
+        .map((h) => ({ id: h.id, name: h.name, maxHr: h.max_hr })),
+      inboxHorses: [...horses]
+        .sort((a, b) => Number(a.archived_at !== null) - Number(b.archived_at !== null))
+        .map((h) => ({ id: h.id, name: h.archived_at !== null ? `${h.name} (${archivedLabel})` : h.name })),
       inbox,
       people: profiles.map((p) => ({ id: p.id, label: p.name ?? p.email ?? p.id })),
     };
@@ -54,7 +62,8 @@ async function load(): Promise<LoadResult> {
  * same split RLS enforces on sessions and measurements.
  */
 export default async function ImportPage() {
-  const [result, t] = await Promise.all([load(), getServerT()]);
+  const t = await getServerT();
+  const result = await load(t('horses.statusArchived'));
   return (
     <>
       <Link
@@ -70,7 +79,7 @@ export default async function ImportPage() {
         <ErrorState description={t('sessionsPage.errorLoad')} />
       ) : (
         <>
-          <PolarInbox items={result.inbox} horses={result.horses} people={result.people} />
+          <PolarInbox items={result.inbox} horses={result.inboxHorses} people={result.people} />
           <ImportFlow horses={result.horses} />
         </>
       )}

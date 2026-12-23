@@ -14,7 +14,8 @@ import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const web = resolve(here, '..');
-const app = resolve(web, '../horsepowr');
+// HORSEPOWR_APP_DIR points at another checkout of the app (e.g. a worktree on main).
+const app = resolve(process.env.HORSEPOWR_APP_DIR ?? resolve(web, '../horsepowr'));
 
 import { MIRROR } from './mirror-list.mjs';
 
@@ -31,6 +32,8 @@ function normalise(text) {
     .replaceAll('@/services/time/civilDate', '@/utils/civilDate')
     .replaceAll('@/services/time/timezone', '@/utils/timezone')
     .replaceAll('@/services/hrZone', '@/utils/hrZone')
+    .replaceAll('@/services/calendar/plannedSnapshot', '@/schemas/plannedSnapshot')
+    .replaceAll('@/services/calendar/createEventInput', '@/services/calendar/calendarService')
     .replaceAll("import { log } from '@/lib/log';", "import { getLogger } from '@/services/logger';")
     .replaceAll('log.', 'getLogger().')
     .trim();

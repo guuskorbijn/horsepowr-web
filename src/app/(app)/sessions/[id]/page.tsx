@@ -21,10 +21,11 @@ import { sessionStory, storyText } from '@/services/sessionStory';
 import { log } from '@/lib/log';
 import { ZoneDistribution } from '@/components/session/ZoneDistribution';
 import { AnnotationForm } from '@/components/session/AnnotationForm';
+import { PlanDeviationCard } from '@/components/session/PlanDeviationCard';
 import { ExportBar } from '@/components/session/ExportBar';
 import { SessionPager } from '@/components/session/SessionPager';
 import { LogoWordmark } from '@/components/brand/Logo';
-import { annotationsFromSession } from '@/data/annotationRepository';
+import { annotationsFromSession, deviationFromSession } from '@/data/annotationRepository';
 import { sessionSummaryToCsv, exportSlug } from '@/services/csvExport';
 import { getServerSupabase } from '@/lib/supabase/server';
 import { requireSessionContext } from '@/lib/session';
@@ -176,6 +177,9 @@ export default async function SessionDetailPage({
           </div>
         </div>
 
+        {session.planned_event_id ? (
+          <PlanDeviationCard sessionId={session.id} initial={deviationFromSession(session)} />
+        ) : null}
         <AnnotationForm sessionId={session.id} initial={annotationsFromSession(session)} />
       </div>
     </>

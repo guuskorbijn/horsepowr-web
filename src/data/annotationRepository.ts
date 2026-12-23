@@ -1,6 +1,9 @@
 import type { Supa } from '@/lib/supabase/types';
 import type { SessionRow, TrainingType } from '@/types/db';
 import { unwrap } from '@/data/errors';
+import { normaliseDeviation } from '@/services/session/planDeviation';
+import type { PlanDeviation, ReplacedBy } from '@/types/session';
+import type { NotDoneReason } from '@/types/calendar';
 
 /** Editable annotation fields on a session (WP9). Mirrors the existing columns;
  *  no schema change. `notes` is the free-text field alongside the structured ones. */
@@ -60,4 +63,38 @@ export async function updateSessionAnnotations(
     throw new Error('Could not save annotations. You may not have edit access to this session.');
   }
   return updated;
+}
+
+/** v0.3 F8: how a PLANNED session compared to its plan. */
+export interface PlanDeviationInput {
+  plan_deviation: PlanDeviation | null;
+  replaced_by: ReplacedBy | null;
+  deviation_reason: NotDoneReason | null;
+  deviation_note: string | null;
+}
+
+export function deviationFromSession(session: SessionRow): PlanDeviationInput {
+  return {
+    plan_deviation: session.plan_deviation ?? null,
+    replaced_by: session.replaced_by ?? null,
+    deviation_reason: session.deviation_reason ?? null,
+    deviation_note: session.deviation_note ?? null,
+  };
+}
+
+/**
+ * Saves the deviation fields, normalised by the mirrored app rule (a reason
+ * only when changed, `replaced_by` only when replaced, note ≤ 500). Daily
+ * work: RLS lets trainer + staff write sessions.
+ */
+export async function updatePlanDeviation(
+  supa: Supa,
+  sessionId: string,
+  input: PlanDeviationInput,
+): Promise<void> {
+  const rows = unwrap(
+    await supa.from('sessions').update(normaliseDeviation(input)).eq('id', sessionId).select('id'),
+    'updatePlanDeviation',
+  );
+  if (rows.length === 0) throw new Error('updatePlanDeviation: no row updated (no edit access?)');
 }

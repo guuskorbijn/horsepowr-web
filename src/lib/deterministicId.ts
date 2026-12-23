@@ -40,3 +40,29 @@ export function sha256Hex(bytes: Uint8Array): string {
 export function importSessionId(orgId: string, horseId: string, fileSha256: string): string {
   return uuidV5(`${orgId}:${horseId}:${fileSha256}`, IMPORT_NAMESPACE);
 }
+
+/**
+ * Polar ARCHIVE ride ids — the SAME formula as the app's archive importer
+ * (horsepowr `scripts/import/polar-archive/ids.ts` over `equicty/ids.ts`
+ * sha256 + uuidFromHash), so a ride filed here and a later importer re-run
+ * agree on one session and one row per sample instead of creating a second.
+ */
+function hashParts(parts: ReadonlyArray<string | number>): string {
+  return createHash('sha256').update(parts.map(String).join('\u001f'), 'utf8').digest('hex');
+}
+
+function uuidFromHash(hash: string): string {
+  const h = hash.slice(0, 32).split('');
+  h[12] = '5';
+  h[16] = ((parseInt(h[16] ?? '0', 16) & 0x3) | 0x8).toString(16);
+  const s = h.join('');
+  return `${s.slice(0, 8)}-${s.slice(8, 12)}-${s.slice(12, 16)}-${s.slice(16, 20)}-${s.slice(20, 32)}`;
+}
+
+export function archiveSessionId(orgId: string, source: string, externalId: string): string {
+  return uuidFromHash(hashParts(['polar-archive', orgId, source, externalId, 'session']));
+}
+
+export function archiveMeasurementId(sessionId: string, kind: 'hr' | 'gps', index: number): string {
+  return uuidFromHash(hashParts([sessionId, kind, index]));
+}

@@ -1,4 +1,8 @@
-import type { CalendarEventStatus, CalendarEventType } from '@/types/calendar';
+import type { CalendarEventStatus, CalendarEventType, NotDoneReason } from '@/types/calendar';
+import type { UserRole } from '@/types/user';
+import type { PlanDeviation, ReplacedBy } from '@/types/session';
+import type { HealthRecordKind, MedicationRoute, SoundnessLeg, SoundnessStatus } from '@/types/health';
+import { CONTACT_ROLES, type ContactRole } from '@/types/health';
 /**
  * Database types — hand-authored mirror of the HorsePowr Supabase schema.
  *
@@ -12,9 +16,8 @@ import type { CalendarEventStatus, CalendarEventType } from '@/types/calendar';
  * "make a feature work". If a column is missing, it's missing in the DB too.
  */
 
-/** `staff` (rider/groom) exists once migration 20261210000000 is applied; the
- *  web treats it as daily-work (edit, no management) and never crashes on it. */
-export type UserRole = 'trainer' | 'staff' | 'owner' | 'vet';
+/** Mirrored from the app (`@/types/user`): trainer | staff | owner | vet. */
+export type { UserRole };
 
 /** Constrained vocabulary for horses.sex (20260715000000_horse_richer_data.sql). */
 export type HorseSex = 'mare' | 'gelding' | 'stallion';
@@ -55,6 +58,8 @@ export type LocationRow = {
   org_id: string;
   name: string;
   country: string | null;
+  /** IANA zone (20261211000000); absent on a target without the migration. */
+  timezone?: string | null;
   created_at: string;
 }
 
@@ -75,6 +80,8 @@ export type HorseRow = {
   discipline: string | null;
   photo_url: string | null;
   active: boolean;
+  /** 20261223000000: set when archived (stopped for good; implies !active). Null = not archived (maybe inactive/rehab). */
+  archived_at: string | null;
   max_hr: number;
   // Richer data model (Block C — 20260715000000_horse_richer_data.sql). All
   // nullable. Age is DERIVED from date_of_birth in the UI, never stored.
@@ -86,6 +93,17 @@ export type HorseRow = {
   weight_kg: number | null;
   chip_number: string | null;
   created_at: string;
+  // Equicty master data (20261209000005) — optional: absent on an older target.
+  registered_name?: string | null;
+  fei_id?: string | null;
+  colour?: string | null;
+  studbook?: string | null;
+  studbook_number?: string | null;
+  ueln?: string | null;
+  sire?: string | null;
+  dam?: string | null;
+  dam_sire?: string | null;
+  source?: 'app' | 'equicty';
 }
 
 export type SessionRow = {
@@ -113,6 +131,11 @@ export type SessionRow = {
    */
   planned_occurrence_start?: string | null;
   planned_targets_snapshot?: unknown;
+  /** v0.3 F8 (20261210000003): compared to the plan; planned sessions only. */
+  plan_deviation?: PlanDeviation | null;
+  replaced_by?: ReplacedBy | null;
+  deviation_reason?: NotDoneReason | null;
+  deviation_note?: string | null;
   /**
    * Provenance (20261126000001_sessions_source.sql, applied). Optional
    * because rows read through older selects omit them.
@@ -132,7 +155,10 @@ export type SessionSource =
   | 'import_gpx'
   | 'import_fit'
   | 'import_csv'
-  | 'polar_accesslink';
+  | 'polar_accesslink'
+  // Polar archive (20261222000000): Coach group export, rider's personal export.
+  | 'polar_coach'
+  | 'polar_export';
 
 export type MeasurementRow = {
   id: string;
@@ -197,6 +223,13 @@ export type CalendarEventRow = {
   updated_at: string;
   updated_by?: string | null;
   deleted_at: string | null;
+  // Equicty parity (20261209000001..06): absent on a target without them.
+  assignee_person_id?: string | null;
+  activity_type_id?: string | null;
+  not_done_reason?: NotDoneReason | null;
+  not_done_note?: string | null;
+  source?: 'app' | 'equicty';
+  external_hash?: string | null;
 }
 
 /** `calendar_event_overrides` as PostgREST returns it. */
@@ -214,7 +247,11 @@ export type CalendarEventOverrideRow = {
   targets: unknown;
   created_at: string;
   updated_at: string;
+  updated_by?: string | null;
   deleted_at: string | null;
+  assignee_person_id?: string | null;
+  not_done_reason?: NotDoneReason | null;
+  not_done_note?: string | null;
 }
 
 type InsertOf<T, Optional extends keyof T> = Omit<T, Optional> & Partial<Pick<T, Optional>>;
@@ -228,8 +265,8 @@ interface TableDef<Row, Insert> {
   Relationships: [];
 }
 
-export const CONTACT_ROLES = ['owner', 'vet', 'farrier', 'physio', 'rider', 'other'] as const;
-export type ContactRole = (typeof CONTACT_ROLES)[number];
+/** Mirrored from the app (`@/types/health`), incl. 'osteopath' (20261209000008). */
+export { CONTACT_ROLES, type ContactRole };
 
 /** `contacts` (20261126000003). Soft-deleted. */
 export type ContactRow = {
@@ -253,10 +290,10 @@ export type HorseContactRow = {
   created_at: string;
 };
 
-export const HEALTH_RECORD_KINDS = [
-  'note', 'vaccination', 'deworming', 'injury', 'treatment', 'dental', 'other',
-] as const;
-export type HealthRecordKind = (typeof HEALTH_RECORD_KINDS)[number];
+/** Kinds a user may pick when ADDING a record by hand (the original set). */
+export { HEALTH_RECORD_KINDS } from '@/types/health';
+/** Every kind a row may carry, incl. Equicty care kinds and soundness_check. */
+export type { HealthRecordKind };
 
 /**
  * `horse_health_records` (20261126000003). What the stable wants to
@@ -277,23 +314,73 @@ export type HealthRecordRow = {
   created_at: string;
   updated_at: string;
   deleted_at: string | null;
+  // 20261209000004/6 + 20261210000004 — optional: absent on an older target.
+  medication_product?: string | null;
+  dose?: string | null;
+  route?: MedicationRoute | null;
+  performed_by_person_id?: string | null;
+  performed_by_contact_id?: string | null;
+  done?: boolean;
+  source?: 'app' | 'equicty';
+  external_hash?: string | null;
+  soundness_status?: SoundnessStatus | null;
+  soundness_leg?: SoundnessLeg | null;
+  external_url?: string | null;
 };
 
 export type PolarInboxRow = {
   id: string;
   org_id: string;
-  user_id: string;
+  /** Null for an archive ride (20261222000000): it has no account. */
+  user_id: string | null;
   polar_exercise_id: string;
   started_at: string;
   duration_sec: number | null;
   sport: string | null;
   has_hr: boolean;
-  tcx: string;
+  /** AccessLink rides only; an archive ride references `raw_path` instead. */
+  tcx: string | null;
   suggested_horse_id: string | null;
+  source: PolarInboxSource;
+  watch: string | null;
+  /** Up to 3 ranked suggestions (archive rides), with one reason line. */
+  suggested_horse_ids: string[];
+  suggestion_reason: string | null;
+  /** Private bucket 'polar-archive': <org>/<source>/<id>.<tcx|json>.gz */
+  raw_path: string | null;
   status: 'pending' | 'imported' | 'dismissed';
   session_id: string | null;
   created_at: string;
   updated_at: string;
+};
+
+export type PolarInboxSource = 'polar_accesslink' | 'polar_coach' | 'polar_export';
+
+/** `invitations` (20260701000000 + contact_id 20261210000002). The id is the code the invitee pastes. */
+export type InvitationRow = {
+  id: string;
+  org_id: string;
+  email: string;
+  role: UserRole;
+  status: 'pending' | 'accepted' | 'revoked';
+  invited_by: string | null;
+  created_at: string;
+  accepted_at: string | null;
+  contact_id: string | null;
+};
+
+/** `stable_notes` (20261223000000, F25): one live note per org/scope/date; tombstoned, never deleted. */
+export type StableNoteRow = {
+  id: string;
+  org_id: string;
+  scope: 'day' | 'week';
+  date: string;
+  body: string;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+  updated_by: string | null;
+  deleted_at: string | null;
 };
 
 /** `training_templates` (20261127000001). */
@@ -323,6 +410,51 @@ export type ChecklistItemRow = {
   updated_at: string;
 };
 
+/** `people` (20261209000001): stable people without an app account. */
+export type PersonRow = {
+  id: string;
+  org_id: string;
+  display_name: string;
+  initials: string | null;
+  role_hint: 'rider' | 'groom' | 'instructor' | 'other';
+  profile_id: string | null;
+  active: boolean;
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;
+};
+
+/** `activity_types` (20261209000002): the org's own activity labels. */
+export type ActivityTypeRow = {
+  id: string;
+  org_id: string;
+  kind: 'training' | 'health' | 'competition' | 'other';
+  name: string;
+  colour: string | null;
+  sort: number;
+  archived: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+/** `horse_documents` (20261210000003): files in the private bucket. */
+export type HorseDocumentRow = {
+  id: string;
+  org_id: string;
+  horse_id: string;
+  title: string;
+  file_name: string;
+  storage_path: string;
+  mime_type: string;
+  size_bytes: number;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;
+  source: 'app' | 'equicty';
+  external_hash: string | null;
+};
+
 export interface Database {
   public: {
     Tables: {
@@ -344,6 +476,7 @@ export interface Database {
           HorseRow,
           | 'id' | 'created_at' | 'location_id' | 'discipline' | 'photo_url' | 'active' | 'max_hr'
           | 'date_of_birth' | 'sex' | 'breed' | 'level' | 'height_cm' | 'weight_kg' | 'chip_number'
+          | 'archived_at'
         >
       >;
       sessions: TableDef<
@@ -401,7 +534,8 @@ export interface Database {
         InsertOf<
           PolarInboxRow,
           'id' | 'duration_sec' | 'sport' | 'has_hr' | 'suggested_horse_id' | 'status'
-          | 'session_id' | 'created_at' | 'updated_at'
+          | 'session_id' | 'created_at' | 'updated_at' | 'tcx' | 'source' | 'watch'
+          | 'suggested_horse_ids' | 'suggestion_reason' | 'raw_path'
         >
       >;
       training_templates: TableDef<
@@ -411,6 +545,20 @@ export interface Database {
       event_checklist_items: TableDef<
         ChecklistItemRow,
         InsertOf<ChecklistItemRow, 'id' | 'done' | 'position' | 'updated_by' | 'created_at' | 'updated_at'>
+      >;
+      people: TableDef<PersonRow, InsertOf<PersonRow, 'id' | 'initials' | 'role_hint' | 'profile_id' | 'active' | 'created_at' | 'updated_at' | 'deleted_at'>>;
+      activity_types: TableDef<ActivityTypeRow, InsertOf<ActivityTypeRow, 'id' | 'colour' | 'sort' | 'archived' | 'created_at' | 'updated_at'>>;
+      horse_documents: TableDef<
+        HorseDocumentRow,
+        InsertOf<HorseDocumentRow, 'id' | 'created_at' | 'updated_at' | 'deleted_at' | 'source' | 'external_hash'>
+      >;
+      invitations: TableDef<
+        InvitationRow,
+        InsertOf<InvitationRow, 'id' | 'status' | 'invited_by' | 'created_at' | 'accepted_at' | 'contact_id'>
+      >;
+      stable_notes: TableDef<
+        StableNoteRow,
+        InsertOf<StableNoteRow, 'created_by' | 'created_at' | 'updated_at' | 'updated_by' | 'deleted_at'>
       >;
       session_gait_segments: TableDef<
         SessionGaitSegmentsRow,

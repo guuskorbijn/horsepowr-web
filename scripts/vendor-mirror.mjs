@@ -15,7 +15,8 @@ import { MIRROR } from './mirror-list.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const web = resolve(here, '..');
-const app = resolve(web, '../horsepowr');
+// HORSEPOWR_APP_DIR points at another checkout of the app (e.g. a worktree on main).
+const app = resolve(process.env.HORSEPOWR_APP_DIR ?? resolve(web, '../horsepowr'));
 if (!existsSync(app)) {
   console.error('vendor-mirror: mobile repo not found next to this one.');
   process.exit(1);
@@ -30,6 +31,8 @@ function toWeb(text) {
     .replaceAll('@/utils/civilDate', '@/services/time/civilDate')
     .replaceAll('@/utils/timezone', '@/services/time/timezone')
     .replaceAll('@/utils/hrZone', '@/services/hrZone')
+    .replaceAll('@/schemas/plannedSnapshot', '@/services/calendar/plannedSnapshot')
+    .replaceAll('@/services/calendar/calendarService', '@/services/calendar/createEventInput')
     .replaceAll("import { getLogger } from '@/services/logger';", "import { log } from '@/lib/log';")
     .replaceAll('getLogger().', 'log.');
 }

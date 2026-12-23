@@ -36,6 +36,7 @@ import {
   type RecurrenceIntervalUnit,
 } from '@/services/calendar/recurrenceService';
 import { KNOWN_TIME_ZONES } from '@/services/time/timezone';
+import { plannableHorses } from '@/services/horse/horseVisibility';
 import { useTranslation } from '@/i18n/LocaleProvider';
 import { log } from '@/lib/log';
 import { TRAINING_TYPE_LABELS } from '@/services/labels';
@@ -271,6 +272,12 @@ export function EventFormDialog({
     }
   }
 
+  // New planning: active, unarchived horses; an item keeps the horse it has.
+  const pickerHorses = plannableHorses(
+    horses.map((h) => ({ id: h.id, name: h.name, active: h.active, archivedAt: h.archived_at })),
+    { keepIds: [values.horseId] },
+  );
+
   return (
     <Dialog
       open={open}
@@ -301,7 +308,7 @@ export function EventFormDialog({
               onChange={(e) => set('horseId', e.target.value || null)}
             >
               <option value="">{t('agenda.wholeStable')}</option>
-              {horses.map((horse) => (
+              {pickerHorses.map((horse) => (
                 <option key={horse.id} value={horse.id}>
                   {horse.name}
                 </option>

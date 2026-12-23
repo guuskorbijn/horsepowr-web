@@ -20,7 +20,7 @@ async function load(requestedHorse: string | null): Promise<LoadResult> {
   if (!ctx.org) return { status: 'no-org' };
   try {
     const supa = await getServerSupabase();
-    const horses = await listHorses(supa, ctx.org.id);
+    const horses = await listHorses(supa, ctx.org.id, { excludeArchived: true });
     const startingHorseId = await resolveStartingHorse(supa, horses, requestedHorse);
     return { status: 'ok', horses, startingHorseId };
   } catch (err: unknown) {

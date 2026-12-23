@@ -31,7 +31,7 @@ export function PolarInbox({
   const { t } = useTranslation();
   const router = useRouter();
   const [choice, setChoice] = useState<Record<string, string>>(() =>
-    Object.fromEntries(items.map((i) => [i.id, i.suggested_horse_id ?? ''])),
+    Object.fromEntries(items.map((i) => [i.id, i.suggested_horse_id ?? i.suggested_horse_ids[0] ?? ''])),
   );
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -56,7 +56,22 @@ export function PolarInbox({
   }
 
   if (items.length === 0) return null;
-  const personName = (id: string): string => people.find((p) => p.id === id)?.label ?? '—';
+  const personName = (id: string | null): string =>
+    id === null ? '' : (people.find((p) => p.id === id)?.label ?? '—');
+  const horseName = (id: string): string | null => horses.find((h) => h.id === id)?.name ?? null;
+  const origin = (item: PolarInboxItem): string =>
+    [
+      item.source === 'polar_accesslink' ? personName(item.user_id) : t(`polar.inbox.source.${item.source}`),
+      item.watch ?? '',
+    ]
+      .filter((part) => part !== '')
+      .join(' · ');
+  /** Archive rides: up to three ranked suggestions, named. */
+  const suggestions = (item: PolarInboxItem): string[] =>
+    item.suggested_horse_ids
+      .slice(0, 3)
+      .map(horseName)
+      .filter((name): name is string => name !== null);
 
   return (
     <Card className="mb-6">
@@ -72,10 +87,16 @@ export function PolarInbox({
                   {item.duration_sec !== null ? ` · ${formatDurationShort(item.duration_sec * 1000)}` : ''}
                 </p>
                 <p className="text-[12px] text-text-secondary">
-                  {personName(item.user_id)}
+                  {origin(item)}
                   {item.has_hr ? '' : ` · ${t('polar.inbox.noHr')}`}
                   {item.suggested_horse_id !== null ? ` · ${t('polar.inbox.suggested')}` : ''}
                 </p>
+                {suggestions(item).length > 0 ? (
+                  <p className="text-[12px] text-text-secondary">
+                    {t('polar.inbox.suggestions').replace('{horses}', suggestions(item).join(', '))}
+                    {item.suggestion_reason !== null ? ` — ${item.suggestion_reason}` : ''}
+                  </p>
+                ) : null}
               </div>
               <Select
                 aria-label={t('polar.inbox.horse')}

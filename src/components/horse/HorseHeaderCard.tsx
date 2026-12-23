@@ -1,3 +1,4 @@
+import { horseStatusLabelKey } from '@/services/horse/horseVisibility';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { ArrowLeft } from 'lucide-react';
@@ -85,7 +86,11 @@ export function HorseHeaderCard({
           <div className="min-w-0">
             <h1 className="font-display text-[28px] font-semibold leading-8 text-text-primary">{horse.name}</h1>
             <div className="mt-2 flex flex-wrap gap-1.5">
-              {horse.active ? null : <StatusPill tone="muted">{t('horses.inactive')}</StatusPill>}
+              {horse.active ? null : (
+                <StatusPill tone="muted">
+                  {t(horseStatusLabelKey({ id: horse.id, active: horse.active, archivedAt: horse.archived_at }))}
+                </StatusPill>
+              )}
               {chips.map((c) => (
                 <StatusPill key={c} tone="info">
                   {c}

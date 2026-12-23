@@ -7,7 +7,8 @@
  * session indistinguishable from a recorded one once it is stored.
  */
 
-export type ActivityFormat = 'tcx' | 'gpx' | 'fit' | 'csv';
+/** 'polar-json': a Polar personal-export session (archive inbox only, not a file-import format). */
+export type ActivityFormat = 'tcx' | 'gpx' | 'fit' | 'csv' | 'polar-json';
 
 /** The raw upload, after decompression and size checks. */
 export interface ActivityFileInput {
