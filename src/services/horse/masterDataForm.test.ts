@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { masterDataFromRow, masterDataPatch, ownerLinkDiff, ownersOf } from './masterDataForm';
+import { masterDataFromRow, masterDataPatch, ownerLinkDiff, ownersByIds, ownersOf } from './masterDataForm';
 import type { ContactRow, HorseContactRow, HorseRow } from '@/types/db';
 
 describe('masterDataPatch', () => {
@@ -49,5 +49,12 @@ describe('owners', () => {
   it('diffs owner links without touching others', () => {
     expect(ownerLinkDiff(['o2'], ['o1'])).toEqual({ link: ['o1'], unlink: ['o2'] });
     expect(ownerLinkDiff(['o1'], ['o1'])).toEqual({ link: [], unlink: [] });
+  });
+});
+
+describe('ownersByIds', () => {
+  const c = (id: string, name: string): ContactRow => ({ id, name, role: 'owner' }) as ContactRow;
+  it('keeps the picked owners, by name', () => {
+    expect(ownersByIds([c('1', 'Zed'), c('2', 'Ann'), c('3', 'Bo')], ['1', '2']).map((x) => x.name)).toEqual(['Ann', 'Zed']);
   });
 });

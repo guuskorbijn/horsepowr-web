@@ -39,6 +39,13 @@ async function login(browser, role) {
   return { context, page };
 }
 
+/**
+ * Marks the current document; `stillSameDocument` is true only if no reload or
+ * hard navigation happened since — a saved value must show WITHOUT a reload.
+ */
+const markDocument = (page) => page.evaluate(() => { window.__e2eNoReload = true; });
+const stillSameDocument = (page) => page.evaluate(() => window.__e2eNoReload === true);
+
 const SUITES = [];
 export const suite = (name, fn) => SUITES.push({ name, fn });
 
@@ -156,8 +163,9 @@ suite('documents', async (browser) => {
   await page.getByRole('button', { name: /^Add$/ }).nth(1).click();
   await page.setInputFiles('#document-file', { name: 'synthetic passport.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n% synthetic\n') });
   await page.fill('#document-title', 'E2E passport');
+  await markDocument(page);
   await page.getByRole('button', { name: 'Upload' }).click();
-  check('upload adds the document', await appears(page.locator('text=E2E passport')), `${before} before`);
+  check('upload adds the document (no reload)', (await appears(page.locator('text=E2E passport'))) && (await stillSameDocument(page)), `${before} before`);
 
   // A wrong type is refused before upload.
   await page.getByRole('button', { name: /^Add$/ }).nth(1).click();
@@ -179,7 +187,7 @@ suite('documents', async (browser) => {
   await rows.filter({ hasText: 'E2E passport' }).getByRole('button', { name: 'Remove' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Remove' }).click();
   await page.waitForFunction(() => !document.body.innerText.includes('E2E passport'), null, { timeout: 15000 }).catch(() => undefined);
-  check('remove hides the document (tombstone)', (await page.locator('text=E2E passport').count()) === 0);
+  check('remove hides the document (tombstone, no reload)', (await page.locator('text=E2E passport').count()) === 0 && (await stillSameDocument(page)));
   await context.close();
 
   const owner = await login(browser, 'owner');
@@ -197,8 +205,9 @@ suite('master data', async (browser) => {
   await page.fill('#md-registeredName', 'Demo Registered Star');
   await page.fill('#md-feiId', 'ned00001');
   await page.fill('#md-sire', 'Synthetic Sire');
+  await markDocument(page);
   await page.getByRole('button', { name: 'Save' }).click();
-  check('master data saved (identifier upper-cased)', await appears(page.locator('[data-testid=master-data]', { hasText: 'NED00001' })));
+  check('master data saved (identifier upper-cased, no reload)', (await appears(page.locator('[data-testid=master-data]', { hasText: 'NED00001' }))) && (await stillSameDocument(page)));
 
   // Owner links (needs app migration 20261211000001: before it, a trainer
   // insert into horse_contacts hit an RLS recursion).
@@ -206,12 +215,12 @@ suite('master data', async (browser) => {
     await page.getByRole('button', { name: 'Edit' }).first().click();
     await page.fill('#md-new-owner', 'E2E Second Owner');
     await page.getByRole('button', { name: 'Save' }).click();
-    check('new owner created and linked', await appears(page.locator('[data-testid=owners]', { hasText: 'E2E Second Owner' })));
+    check('new owner created and linked (no reload)', (await appears(page.locator('[data-testid=owners]', { hasText: 'E2E Second Owner' }))) && (await stillSameDocument(page)));
     await page.getByRole('button', { name: 'Edit' }).first().click();
     await page.getByLabel('E2E Second Owner').uncheck();
     await page.getByRole('button', { name: 'Save' }).click();
     await page.waitForFunction(() => !document.querySelector('[data-testid=owners]')?.textContent?.includes('E2E Second Owner'), null, { timeout: 15000 }).catch(() => undefined);
-    check('owner unlinked, other owner kept', (await page.locator('[data-testid=owners]').innerText()).trim() === 'Demo Owner');
+    check('owner unlinked, other owner kept (no reload)', (await page.locator('[data-testid=owners]').innerText()).trim() === 'Demo Owner' && (await stillSameDocument(page)));
   }
   await page.screenshot({ path: `${OUT}/master-data.png` });
   await context.close();

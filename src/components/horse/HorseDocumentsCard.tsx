@@ -12,6 +12,7 @@ import { createDocumentLink, tombstoneHorseDocument } from '@/data/documentRepos
 import { addHorseDocument, documentProblem, formatBytes } from '@/services/documents/horseDocuments';
 import { ALLOWED_DOCUMENT_MIME_TYPES } from '@/constants/documents';
 import { useTranslation } from '@/i18n/LocaleProvider';
+import { useSavedSnapshot } from '@/hooks/useSavedSnapshot';
 import { formatCalendarDate } from '@/services/format';
 import { log } from '@/lib/log';
 import type { HorseDocumentRow } from '@/types/db';
@@ -25,7 +26,7 @@ export function HorseDocumentsCard({
   orgId,
   userId,
   canEdit,
-  documents,
+  documents: serverDocuments,
 }: {
   horseId: string;
   orgId: string;
@@ -35,6 +36,8 @@ export function HorseDocumentsCard({
 }) {
   const { t } = useTranslation();
   const router = useRouter();
+  // What a save wrote shows at once, without waiting on router.refresh().
+  const [documents, showDocuments] = useSavedSnapshot(serverDocuments);
   const [adding, setAdding] = useState(false);
   const [removing, setRemoving] = useState<HorseDocumentRow | null>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -57,7 +60,8 @@ export function HorseDocumentsCard({
     setBusy(true);
     setError(null);
     try {
-      await addHorseDocument(getBrowserSupabase(), { orgId, userId, horseId }, file, title);
+      const added = await addHorseDocument(getBrowserSupabase(), { orgId, userId, horseId }, file, title);
+      showDocuments([added, ...documents]);
       setAdding(false);
       router.refresh();
     } catch (err) {
@@ -93,6 +97,7 @@ export function HorseDocumentsCard({
     setBusy(true);
     try {
       await tombstoneHorseDocument(getBrowserSupabase(), removing.id, new Date().toISOString());
+      showDocuments(documents.filter((d) => d.id !== removing.id));
       setRemoving(null);
       router.refresh();
     } catch (err) {

@@ -69,3 +69,9 @@ export function ownerLinkDiff(current: readonly string[], next: readonly string[
     unlink: [...now].filter((id) => !want.has(id)),
   };
 }
+
+/** The horse's owners after a save: the picked owner contacts, by name. */
+export function ownersByIds(ownerContacts: readonly ContactRow[], ids: readonly string[]): ContactRow[] {
+  const want = new Set(ids);
+  return ownerContacts.filter((c) => want.has(c.id)).sort((a, b) => a.name.localeCompare(b.name));
+}

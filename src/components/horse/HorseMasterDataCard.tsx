@@ -11,7 +11,8 @@ import { getBrowserSupabase } from '@/lib/supabase/browser';
 import { updateHorse } from '@/data/horseRepository';
 import { createContact, linkContactToHorse, unlinkContactFromHorse } from '@/data/contactRepository';
 import { MASTER_DATA_FIELDS, filledMasterData, type MasterDataField, type MasterDataValues } from '@/services/horse/masterData';
-import { masterDataPatch, ownerLinkDiff } from '@/services/horse/masterDataForm';
+import { masterDataFromRow, masterDataPatch, ownerLinkDiff, ownersByIds } from '@/services/horse/masterDataForm';
+import { useSavedSnapshot } from '@/hooks/useSavedSnapshot';
 import { useTranslation } from '@/i18n/LocaleProvider';
 import { log } from '@/lib/log';
 import type { ContactRow } from '@/types/db';
@@ -27,9 +28,9 @@ export function HorseMasterDataCard({
   orgId,
   userId,
   canManage,
-  values,
-  owners,
-  ownerContacts,
+  values: serverValues,
+  owners: serverOwners,
+  ownerContacts: serverOwnerContacts,
 }: {
   horseId: string;
   orgId: string;
@@ -43,6 +44,10 @@ export function HorseMasterDataCard({
 }) {
   const { t } = useTranslation();
   const router = useRouter();
+  // What a save wrote shows at once, without waiting on router.refresh().
+  const [values, showValues] = useSavedSnapshot(serverValues);
+  const [owners, showOwners] = useSavedSnapshot(serverOwners);
+  const [ownerContacts, showOwnerContacts] = useSavedSnapshot(serverOwnerContacts);
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<Record<MasterDataField, string>>(() => toDraft(values));
   const [selected, setSelected] = useState<string[]>([]);
@@ -66,7 +71,7 @@ export function HorseMasterDataCard({
     setError(null);
     const supa = getBrowserSupabase();
     try {
-      await updateHorse(supa, horseId, masterDataPatch(draft));
+      showValues(masterDataFromRow(await updateHorse(supa, horseId, masterDataPatch(draft))));
     } catch (err) {
       log.error('master data: save failed', { error: err instanceof Error ? err.message : String(err) });
       setError(t('horses.masterData.errorSave'));
@@ -76,6 +81,7 @@ export function HorseMasterDataCard({
     // Owners second: master data that saved stays saved if a link fails.
     try {
       const next = [...selected];
+      let contacts = ownerContacts;
       if (newOwner.trim() !== '') {
         const created = await createContact(supa, orgId, userId, {
           name: newOwner.trim(),
@@ -86,6 +92,8 @@ export function HorseMasterDataCard({
           notes: null,
         });
         next.push(created.id);
+        contacts = [...contacts, created];
+        showOwnerContacts(contacts);
         setSelected(next);
         setNewOwner('');
       }
@@ -95,6 +103,7 @@ export function HorseMasterDataCard({
       );
       for (const id of link) await linkContactToHorse(supa, horseId, id);
       for (const id of unlink) await unlinkContactFromHorse(supa, horseId, id);
+      showOwners(ownersByIds(contacts, next));
       setOpen(false);
     } catch (err) {
       log.error('master data: owners failed', { error: err instanceof Error ? err.message : String(err) });
